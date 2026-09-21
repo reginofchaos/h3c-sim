@@ -2,6 +2,23 @@
 
 > 迭代版本号自 **1.0.0** 起，按日汇总版本跨度；回滚的修改不记录。
 
+## [1.9.5] — 2026-09-21 · 补齐 Comware V7 两层 STP 开关：stp global enable（全局）与 stp enable（端口）
+- **新增 V7 标准全局命令 `stp global enable`（系统视图）**，对应关闭命令 `undo stp global enable`。此前模拟器只有 V5 兼容写法的 `stp enable`，学生按教材敲 `undo stp global enable` 会报 `Unrecognized command`
+- **明确两层开关语义**：整机关生成树用 `undo stp global enable`；只让某端口不参与 STP 用接口视图下的 `undo stp enable`。系统视图的 `stp enable`（V5 兼容写法）保留，帮助文案已标注 V7 建议改用 `stp global enable`
+- **修复全局关闭后仍生成端口状态的引擎缺陷**：`computeStp()` 第 5 步补边界端口时未检查设备全局开关，导致 `undo stp global enable` 之后仍为该机所有端口补出 DESI/forwarding 状态，与「全局关闭则整机不参与 STP」的真机行为不符
+- **核对通过的既有行为**：出厂默认全局 STP 开启（与真机 factory default 一致）、端口级关闭不影响全局、`display stp` 与 `display stp brief` 在全局关闭时均显示 `Protocol Status :disabled`、端口级关闭的端口不参与 STP 计算
+- **新增回归探针 `tools/probe_stpenable.js`（19 项断言）**：出厂默认值、undo 与重开 `stp global enable`、接口视图 `undo stp enable` 的两层独立性、系统视图 V5 兼容写法、端口级关闭后不参与计算
+- 回归测试 `verify.js` 维持 **475** 项断言全通过，`probe_stpdisp.js` 18 项同样全通过
+
+## [1.9.4] — 2026-09-21 · display stp 修复：端口段由硬编码假端口改为逐端口真实状态
+- **修复 display stp 只显示一个端口的严重显示缺陷**：端口段此前是写死的静态文本，永远只输出一段，且端口名写成 `Port` **加设备端口总数**再拼上固定字符串 `GigabitEthernet1/0/1`（28 口交换机上必然显示为 `Port28(GigabitEthernet1/0/1)`），与真实端口完全不符
+- **端口段改为遍历 `stpState()` 逐端口输出真实状态**：每个参与 STP 的端口各一段，标题为 `Port短号(接口全名)[状态]`，角色显示为 `CIST Root Port` / `CIST Designated Port` / `CIST Alternate Port`，状态为 `FORWARDING` / `DISCARDING`，与真机对齐
+- **端口块内补齐真机字段**：`Port Priority`（读 stpPriority）、`Port Cost(Legacy)`（Config=auto 或手工值 与 Active=按介质计算的开销，GE 为 4、XGE 为 2）、`Desg. Bridge/Port`（指定桥 ID 与端口 ID）、`Port Edged`（Config 与 Active 双状态）、`Protection Type`（BPDU / ROOT / None）
+- **生成树计算补充指定桥信息**：`computeStp()` 的每个端口条目新增 `desg` 字段（根端口记上游设备、指定端口与阻塞端口记该链路的指定设备、边界端口记自身），供 display stp 输出真实的 Desg. Bridge
+- **修正未连接端口的显示**：物理 down、没有链路的端口不再出现在 `display stp` 与 `display stp brief` 中（真机只显示 UP 端口），此前这些端口会被误报成 Designated Port / FORWARDING
+- **新增回归探针 `tools/probe_stpdisp.js`**：三角形环路（4096 / 8192 / 默认优先级）下验证根桥 3 口全为指定端口、SW3 有根端口与阻塞端口且指定桥指向 4096 或 8192、不再出现错误的 `Port28` 标签、未连接端口不显示
+- 回归测试 `verify.js` 维持 **475** 项断言全通过
+
 ## [1.9.3] — 2026-09-15 · 转发引擎修复：不对称 trunk↔access 链路 native-VLAN 错划导致跨 VLAN 假通
 - **修复用户反馈的 VLAN 隔离缺陷**：一侧端口为 trunk（native vlan 默认 1）、对端为 access（属于另一 vlan）的不对称互联链路，此前引擎报错「两端 PC 能互通」。真实 H3C 上请求方向 trunk 带标发出、access 按 PVID 收下看似可达，但回程 access 发不标帧被对端 trunk 按 native vlan 错划，回包到不了，ping 实际不通。引擎 `walkToTarget()` 这条独立的二层中继 BFS 此前未建模 native-VLAN 接管，导致回程穿透错判为可达
 - **新增方向感知的 native-VLAN 检查 `linkCarriesVlan()`**：`l2Domain()` 与 `walkToTarget()` 两条路径统一调用——当本端以不标方式发出某 vlan 帧、而对端 trunk/hybrid 的 native vlan 与之不同时，该链路不可中继（与真实交换机一致）

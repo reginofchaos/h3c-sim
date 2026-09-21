@@ -114,7 +114,7 @@
     g.nodes.forEach(function (id) {
       if (id === root) return;
       if (prev[id] != null && prevPort[id]) {
-        res[id][prevPort[id]] = { role: 'ROOT', state: 'forwarding', rootCost: dist[id] };
+        res[id][prevPort[id]] = { role: 'ROOT', state: 'forwarding', rootCost: dist[id], desg: prev[id] };
       }
     });
 
@@ -134,21 +134,24 @@
       }
       var dp = designated === e.a ? e.ap : e.bp;
       if (!res[designated][dp]) {
-        res[designated][dp] = { role: 'DESI', state: 'forwarding', rootCost: dist[designated] };
+        res[designated][dp] = { role: 'DESI', state: 'forwarding', rootCost: dist[designated], desg: designated };
       }
       // 另一端：若不是根端口则阻塞
       if (!res[blockDev][blockPort]) {
-        res[blockDev][blockPort] = { role: 'ALTE', state: 'discarding', rootCost: dist[blockDev] };
+        res[blockDev][blockPort] = { role: 'ALTE', state: 'discarding', rootCost: dist[blockDev], desg: designated };
       }
     });
 
     // 5. 边界端口（连接非交换机）自动 forwarding
     S.S.devices.forEach(function (d) {
       if (d.type !== 'switch') return;
+      /* 全局 STP 关闭的设备整体不参与（与 stpGraph 的 nodes 判据一致）：
+         否则 undo stp global enable 后仍会补出 DESI 端口状态 */
+      if (!d.cfg.stp.enable) return;
       d.ports.forEach(function (p) {
         var f = iface(d, p.name); if (!f || f.mode === 'route' || !f.stpEnable) return;
         if (res[d.id][p.name]) return;
-        res[d.id][p.name] = { role: 'DESI', state: 'forwarding', edge: true };
+        res[d.id][p.name] = { role: 'DESI', state: 'forwarding', edge: true, desg: d.id };
       });
     });
 

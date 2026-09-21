@@ -197,9 +197,17 @@
   });
 
   /* ==================== STP ==================== */
+  /* Comware V7 两层模型：全局特性开关用 stp global enable，端口级开关用 stp enable。
+     全局关闭后，即使端口仍 stp enable，整机也不再参与 STP 计算（与真机一致）。 */
+  R({
+    views: ['system'], pat: 'stp global enable', seq: 'stp',
+    help: '全局开启生成树协议（V7 标准写法，对应 undo stp global enable）',
+    run: function (c) { c.dev.cfg.stp.enable = true; return { out: '' }; },
+    undo: function (c) { c.dev.cfg.stp.enable = false; return { out: '' }; }
+  });
   R({
     views: ['system'], pat: 'stp enable', seq: 'stp',
-    help: '全局开启生成树协议',
+    help: '全局开启生成树协议（V5 兼容写法，V7 建议用 stp global enable）',
     run: function (c) { c.dev.cfg.stp.enable = true; return { out: '' }; },
     undo: function (c) { c.dev.cfg.stp.enable = false; return { out: '' }; }
   });
@@ -313,7 +321,8 @@
   /* 接口下的 STP */
   R({
     views: ['interface'], pat: 'stp enable', seq: 'stp',
-    help: '端口开启 STP', run: function (c) { return applyIfaces(c, function (f) { f.stpEnable = true; }); },
+    help: '端口开启 STP（端口级开关；整机开关是系统视图的 stp global enable）',
+    run: function (c) { return applyIfaces(c, function (f) { f.stpEnable = true; }); },
     undo: function (c) { return applyIfaces(c, function (f) { f.stpEnable = false; }); }
   });
   R({

@@ -544,6 +544,7 @@
         if (!f || f.mode === 'route' || !f.stpEnable) return;
         var r = st[p.name];
         if (!r) return;
+        if (!S.getPeer(dev.id, p.name)) return;   // 未连接端口物理 down，真机不显示
         var role = r.role === 'ROOT' ? 'ROOT' : r.role === 'DESI' ? 'DESI' : 'ALTE';
         var state = r.state === 'discarding' ? 'DISCARDING' : 'FORWARDING';
         var prot = f.stpRootGuard ? 'ROOT' : f.stpBpduGuard ? 'BPDU' : 'NONE';
@@ -564,30 +565,49 @@
       var root = Sim().stpRoot();
       var rootDev = S.getDevice(root);
       var isRoot = root === dev.id;
-      return {
-        out: [
-          '-------[CIST Global Info][Mode MSTP]-------',
-          'CIST Bridge         :' + Sim().bridgeId(dev).prio + '.' + U.macFmt(Sim().bridgeId(dev).mac).replace(/-/g, ''),
-          'Bridge Times        :Hello 2s MaxAge 20s FwdDelay 15s MaxHops 20',
-          'CIST Root/ERPC      :' + (isRoot ? Sim().bridgeId(dev).prio + '.' + U.macFmt(Sim().bridgeId(dev).mac).replace(/-/g, '') : (rootDev ? Sim().bridgeId(rootDev).prio + '.' + U.macFmt(Sim().bridgeId(rootDev).mac).replace(/-/g, '') : '-')) + ' / ' + (isRoot ? 0 : (dev.cfg.stp.priority >= 32768 ? 4 : 0)),
-          'CIST RegRoot/IRPC   :' + Sim().bridgeId(dev).prio + '.' + U.macFmt(Sim().bridgeId(dev).mac).replace(/-/g, '') + ' / 0',
-          'CIST RootPortId     :' + (isRoot ? '0.0' : rootPortId(dev)),
-          'BPDU-Protection     :' + (dev.cfg.stp.bpduGuard ? 'Enabled' : 'Disabled'),
-          'TC or TCN received  :' + stable(dev.id, 30),
-          'Time since last TC  :0 days 0h:' + stable(dev.id, 50) + 'm:' + stable(dev.id, 60) + 's',
-          '',
-          '----[Port' + dev.ports.length + '(GigabitEthernet1/0/1)][FORWARDING]----',
-          ' Port Protocol       :Enabled',
-          ' Port Role           :Designated Port',
-          ' Port Priority       :128',
-          ' Port Cost(Legacy)   :Config=auto / Active=4',
-          ' Desg. Bridge/Port   :' + Sim().bridgeId(dev).prio + '.' + U.macFmt(Sim().bridgeId(dev).mac).replace(/-/g, '') + ' / 128.1',
-          ' Port Edged          :Config=disabled / Active=disabled',
-          ' Point-to-point      :Config=auto / Active=true',
-          ' Transmit Limit      :10 packets/hello-time',
-          ' Protection Type     :None'
-        ].join('\n')
-      };
+      var st = Sim().stpState()[dev.id] || {};
+      var bidStr = function (gdev) { var b = Sim().bridgeId(gdev); return b.prio + '.' + U.macFmt(b.mac).replace(/-/g, ''); };
+      var stpCosts = Sim().STP_COST || {};
+      var out = [
+        '-------[CIST Global Info][Mode MSTP]-------',
+        'CIST Bridge         :' + bidStr(dev),
+        'Bridge Times        :Hello 2s MaxAge 20s FwdDelay 15s MaxHops 20',
+        'CIST Root/ERPC      :' + (isRoot ? bidStr(dev) : (rootDev ? bidStr(rootDev) : '-')) + ' / ' + (isRoot ? 0 : (dev.cfg.stp.priority >= 32768 ? 4 : 0)),
+        'CIST RegRoot/IRPC   :' + bidStr(dev) + ' / 0',
+        'CIST RootPortId     :' + (isRoot ? '0.0' : rootPortId(dev)),
+        'BPDU-Protection     :' + (dev.cfg.stp.bpduGuard ? 'Enabled' : 'Disabled'),
+        'TC or TCN received  :' + stable(dev.id, 30),
+        'Time since last TC  :0 days 0h:' + stable(dev.id, 50) + 'm:' + stable(dev.id, 60) + 's',
+        ''
+      ];
+      /* 每个参与 STP 的端口各输出一段真实状态（1.9.4：修复只显示一个假端口的问题） */
+      var shown = 0;
+      dev.ports.forEach(function (p) {
+        var f = dev.cfg.ifaces[p.name];
+        if (!f || f.mode === 'route' || !f.stpEnable) return;
+        var r = st[p.name]; if (!r) return;
+        if (!S.getPeer(dev.id, p.name)) return;   // 未连接端口物理 down，真机不显示
+        shown++;
+        var num = (p.name.match(/(\d+)\s*$/) || ['1', '1'])[1];
+        var pre = (p.name.match(/^[A-Za-z]+/) || ['GE'])[0];
+        var activeCost = (f.stpCost === 'auto' || f.stpCost == null) ? (stpCosts[pre] || 4) : f.stpCost;
+        var roleTxt = r.role === 'ROOT' ? 'CIST Root Port' : (r.role === 'DESI' ? 'CIST Designated Port' : 'CIST Alternate Port');
+        var stateTxt = r.state === 'discarding' ? 'DISCARDING' : 'FORWARDING';
+        var gd = S.getDevice(r.desg) || dev;
+        var edgeActive = f.stpEdge || r.edge === true;
+        out.push('----[Port' + num + '(' + fullName(p.name) + ')][' + stateTxt + ']----');
+        out.push(' Port Protocol       :Enabled');
+        out.push(' Port Role           :' + roleTxt);
+        out.push(' Port Priority       :' + (f.stpPriority != null ? f.stpPriority : 128));
+        out.push(' Port Cost(Legacy)   :Config=' + (f.stpCost === 'auto' || f.stpCost == null ? 'auto' : f.stpCost) + ' / Active=' + activeCost);
+        out.push(' Desg. Bridge/Port   :' + bidStr(gd) + ' / 128.' + num);
+        out.push(' Port Edged          :Config=' + (f.stpEdge ? 'enabled' : 'disabled') + ' / Active=' + (edgeActive ? 'enabled' : 'disabled'));
+        out.push(' Point-to-point      :Config=auto / Active=true');
+        out.push(' Transmit Limit      :10 packets/hello-time');
+        out.push(' Protection Type     :' + (f.stpBpduGuard ? 'BPDU' : (f.stpRootGuard ? 'ROOT' : 'None')));
+      });
+      if (!shown) out.push(' No STP port information.');
+      return { out: out.join('\n') };
     }
   });
   function rootPortId(dev) {
