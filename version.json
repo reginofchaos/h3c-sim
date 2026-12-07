@@ -4,10 +4,21 @@
   "author": "烧坏的内存条",
   "contact": "zyztonorrow@qq.com",
   "github": "https://github.com/reginofchaos/h3c-sim",
-  "version": "1.9.7",
+  "version": "1.9.8",
   "updated": "2026-12-08",
   "license": "教学用途 · 自由用于课堂实验",
   "changelog": [
+    {
+      "version": "1.9.8",
+      "date": "2026-12-08",
+      "title": "新增 Telnet / SSH / 基本 ACL / 高级 ACL 四个实验场景",
+      "changes": [
+        "实验场景菜单新增 4 个内置场景，索引 12-15，原有 12 个场景索引保持不变",
+        "Telnet 场景演示 telnet server、VTY password 认证与 PC 远程登录；SSH 场景演示 RSA 密钥、SSH 服务与 ssh user@host 登录",
+        "基本 ACL 场景演示按源地址限制 VTY 登录的白名单模型；高级 ACL 场景演示按源/目的地址与 TCP 23 端口进行接口 packet-filter 过滤",
+        "新增 tools/probe_new_scenarios.js，覆盖场景加载、说明完整性、登录认证与 ACL 生效/撤销行为"
+      ]
+    },
     {
       "version": "1.9.7",
       "date": "2026-12-08",

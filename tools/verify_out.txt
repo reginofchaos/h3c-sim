@@ -1,0 +1,548 @@
+Could not load link: "https://localhost/h3c-sim/css/style.css?v=1.9.8"
+
+=== 一、UI 结构与面板 ===
+  PASS  存在 #main 容器
+  PASS  存在 #palette 设备库
+  PASS  存在 #scenario 实验说明（独立区域）
+  PASS  存在 #inspector 端口详情
+  PASS  存在 #stage 拓扑区
+  PASS  #main 子顺序 = palette,scenario,stage,inspector
+  PASS  三个面板各有一条 .v-resizer 拖拽条
+  PASS  设备库隐藏按钮为 « 侧向样式
+  PASS  设备库隐藏按钮位于标题左侧
+  PASS  存在 #show-palette 显示按钮
+  PASS  存在 #show-scenario 显示按钮
+  PASS  存在 #show-inspector 显示按钮
+
+=== 二、面板隐藏/显示（BUG 6：隐藏设备库不应隐藏端口详情）===
+  PASS  点击设备库 « → body.palette-hidden
+  PASS  隐藏设备库时 inspector 未被同时隐藏（BUG 6 已修）
+  PASS  隐藏设备库时 scenario 未被同时隐藏
+  PASS  点击顶部显示按钮 → 设备库恢复显示
+  PASS  恢复设备库后 inspector 仍正常显示
+  PASS  隐藏实验说明 → body.scenario-hidden
+  PASS  隐藏实验说明时 inspector 未被隐藏
+  PASS  实验说明可恢复显示
+  PASS  隐藏端口详情 → body.inspector-hidden
+  PASS  隐藏端口详情时设备库未被隐藏
+  PASS  端口详情可恢复显示
+
+=== 三、实验场景端到端连通性 ===
+
+--- 场景 1：VLAN 划分与 trunk 实验 ---
+  PASS  场景 1 设备已创建（4 台）
+  PASS  场景 1 链路已创建（3 条）
+  PASS  场景 1 实验说明已渲染到 #scn-info
+  PASS  场景 1 说明含 目标/步骤/预期结果 三段
+  PASS  场景 1 PC1 ping 192.168.10.20 通
+        Reply from 192.168.10.20: bytes=56 Sequence=1 ttl=252 time=4.3 ms
+  PASS  场景 1 反向 ping 通（PC2 → 192.168.10.10）
+  PASS  场景 1 tracert 正常输出
+
+--- 场景 2：静态路由互连实验 ---
+  PASS  场景 2 设备已创建（4 台）
+  PASS  场景 2 链路已创建（3 条）
+  PASS  场景 2 实验说明已渲染到 #scn-info
+  PASS  场景 2 说明含 目标/步骤/预期结果 三段
+  PASS  场景 2 PC1 ping 10.2.2.10 通
+        Reply from 10.2.2.10: bytes=56 Sequence=1 ttl=252 time=4.2 ms
+  PASS  场景 2 反向 ping 通（PC2 → 10.1.1.10）
+  PASS  场景 2 tracert 正常输出
+
+--- 场景 3：OSPF 动态路由实验 ---
+  PASS  场景 3 设备已创建（4 台）
+  PASS  场景 3 链路已创建（4 条）
+  PASS  场景 3 实验说明已渲染到 #scn-info
+  PASS  场景 3 说明含 目标/步骤/预期结果 三段
+  PASS  场景 3 PC1 ping 10.0.23.3 通
+        Reply from 10.0.23.3: bytes=56 Sequence=1 ttl=252 time=4.2 ms
+  PASS  场景 3 tracert 正常输出
+
+--- 场景 4：RSTP 冗余与阻塞实验 ---
+  PASS  场景 4 设备已创建（4 台）
+  PASS  场景 4 链路已创建（4 条）
+  PASS  场景 4 实验说明已渲染到 #scn-info
+  PASS  场景 4 说明含 目标/步骤/预期结果 三段
+  PASS  场景 4 PC1 ping 172.16.0.20 通
+        Reply from 172.16.0.20: bytes=56 Sequence=1 ttl=253 time=3.6 ms
+  PASS  场景 4 反向 ping 通（PC2 → 172.16.0.10）
+  PASS  场景 4 tracert 正常输出
+
+=== 四、PC 配置 UI ===
+  PASS  存在 #pc-ip 输入框
+  PASS  存在 #pc-mask 输入框
+  PASS  存在 #pc-gw 输入框
+  PASS  存在 #pc-target 输入框
+  PASS  IP/掩码/网关/目标 各占一行 host-row
+  PASS  Ping 使用按钮样式 .btn.btn-ping
+  PASS  应用 IP 配置 使用按钮样式 .btn.btn-apply
+
+=== 四·B、PC 表单按钮功能 ===
+  PASS  IP/网关输入框可写入
+  PASS  可点击「应用 IP 配置」
+  PASS  应用后 PC1 IP 生效
+  PASS  网关同时写入默认路由
+  PASS  可点击「Ping」
+  PASS  Ping 输出含 Reply 回显
+
+=== 四·C、面板宽度拖拽调整 ===
+  PASS  拖拽设备库右边界可变宽（200px → 320px）
+  PASS  拖拽实验说明右边界可变宽（200px → 280px）
+  PASS  拖拽端口详情左边界可变宽（200px → 290px）
+  PASS  宽度有下限保护（不小于 140px）→ 140px
+  PASS  宽度有上限保护（不大于 600px）→ 600px
+
+=== 四·D、CLI 引擎修复（help、端口解析、dis cu）===
+  PASS  help 含完整子句 "display arp"（不再只显示 "display"）
+  PASS  help 含完整子句 "display bgp peer"
+  PASS  help 含完整子句 "display bgp routing-table"
+  PASS  help 含 "display current-configuration interface <<interface-name>>"
+  PASS  vlan 视图 "port GigabitEthernet1/0/3" 不报错
+  PASS  vlan 视图 "port gigabitethernet1/0/3" 不报错
+  PASS  vlan 视图 "port GE1/0/3" 不报错
+  PASS  vlan 视图 "port 1/0/3" 不报错
+  PASS  GE1/0/3 accessVlan 被设为 10
+  PASS  dis cu 中出现已链接端口 GigabitEthernet1/0/3
+  PASS  未链接端口 GigabitEthernet1/0/4 不出现在 dis cu
+  PASS  display current-configuration interface GigabitEthernet1/0/3 工作
+  PASS  指定接口配置输出包含 "port access vlan 10"
+  PASS  display current-configuration interface foobar 应报错
+
+=== 四·E、广域网 PPP/HDLC 接入（PPP/HDLC/CHAP 状态机）===
+  PASS  WAN 场景含 R1/R2/PC1/PC2 四台设备
+  PASS  WAN 场景含 3 条链路（Serial×1 + 以太网×2）
+  PASS  R1 Serial1/0 链路协议 UP（PPP+CHAP 一致）
+  PASS  R2 Serial1/0 链路协议 UP（PPP+CHAP 一致）
+  PASS  R1 display interface Serial1/0 显示 "Line protocol state: UP"
+  PASS  display interface 显示 Link-protocol: ppp
+  PASS  PC1 ping PC2（10.2.2.10）跨广域网互通
+  PASS  任一端改 hdlc（封装不一致）→ 链路协议 DOWN
+  PASS  display interface Serial1/0 显示 DOWN（封装不一致）
+  PASS  封装不一致 → PC1 ping PC2 不通（演示失败状态）
+  PASS  恢复 ppp → 链路协议重新 UP
+  PASS  恢复后 PC1 ping PC2 重新互通
+  PASS  CLI: link-protocol hdlc 下发生效
+  PASS  CLI: undo link-protocol hdlc 恢复为 ppp
+  PASS  CLI: ppp authentication-mode chap 生效
+  PASS  CLI: ppp chap user 生效
+  PASS  help 含 link-protocol 子命令 ppp/hdlc
+
+=== 四·F、NAT 地址转换（Easy-IP 真实转发）===
+  PASS  NAT 场景含 R1/R2/PC1/PC2 四台设备
+  PASS  NAT 场景含 3 条链路（内网×1 + 外网×2）
+  PASS  PC1 ping PC2（200.2.2.10）经 NAT 互通
+  PASS  转发路径记录转换后源地址 200.1.1.1（Easy-IP）
+  PASS  display nat session 含 192.168.1.10 => 200.1.1.1 映射
+  PASS  display nat outbound 显示 GE0/1 绑定 ACL 2000（Easy-IP）
+  PASS  NAT 显示命令可执行且不报错：display nat server
+  PASS  NAT 显示命令可执行且不报错：display nat address-group
+  PASS  NAT 显示命令可执行且不报错：display nat static
+  PASS  移除 nat outbound 后 PC1 ping PC2 不通（外网不可达私网）
+  PASS  恢复 nat outbound 后 PC1 ping PC2 重新互通
+  PASS  CLI: nat outbound 2000 下发生效
+  PASS  display nat server 含内部服务器映射（192.168.1.10:80）
+  PASS  display nat address-group 含地址池范围
+  PASS  display nat static 含静态映射
+  PASS  dis cu 渲染 nat address-group
+  PASS  dis cu 渲染 nat server
+  PASS  dis cu 渲染 nat static
+  PASS  dis cu 渲染 nat outbound（Easy-IP）
+
+=== 四·G、IS-IS 路由 + Route-Policy 真实生效 ===
+  PASS  IS-IS 场景含 R1/R2/PC1/PC2 四台设备
+  PASS  IS-IS 场景含 3 条链路
+  PASS  display isis peer 显示 R1 与 R2 建立邻接
+  PASS  R2 路由表中 172.16.1.0/24 被 RP1 deny 节点过滤而缺失
+  PASS  R2 路由表中 172.16.2.0/24 以 IS_ASE 形式存在
+  PASS  172.16.2.0/24 开销被 RP1 permit 节点 apply cost 改为 20
+  PASS  R2 经 IS-IS 学习到 R1 侧网段 192.168.1.0/24
+  PASS  display route-policy RP1 显示 deny/permit 节点及 apply cost
+  PASS  display ip ip-prefix LOOP 显示 172.16.1.0/24
+  PASS  PC2 ping PC1（192.168.1.10）经 IS-IS 互通
+  PASS  dis cu 渲染 isis 进程
+  PASS  dis cu 渲染 import-route ... route-policy RP1
+  PASS  dis cu 渲染 route-policy RP1 deny 节点
+  PASS  dis cu 渲染 route-policy RP1 permit 节点
+  PASS  dis cu 渲染 ip ip-prefix LOOP
+  PASS  CLI 创建 Route-Policy TEST 两个节点（按 name+node 区分）
+  PASS  TEST node 5 为 deny 且 if-match ip-prefix LOOP 生效
+  PASS  TEST node 10 为 permit 且 apply cost 88 生效
+  PASS  undo route-policy TEST 清理测试节点
+
+=== 四·H、VRRP 网关冗余（主备选举 + 虚拟网关 + 故障切换）===
+  PASS  VRRP 场景含 R1/R2/SW/PC1 四台设备
+  PASS  VRRP 场景含 4 条链路（PC-SW + R1-SW + R2-SW + R1-R2）
+  PASS  R1 display vrrp 显示 Master 且虚拟 IP 192.168.1.254
+  PASS  R2 display vrrp 显示 Backup
+  PASS  R1 GE0/0 VRRP 实例状态=Master
+  PASS  PC1 能 ping 通虚拟网关 192.168.1.254（经 Master R1）
+  PASS  PC1 ARP 表含虚拟网关 192.168.1.254
+  PASS  dis cu 渲染 vrrp vrid 1 virtual-ip 192.168.1.254
+  PASS  dis cu 渲染 vrrp vrid 1 priority 120
+  PASS  R1 GE0/0 shutdown 后 R2 变为 Master
+  PASS  R2 GE0/0 VRRP 实例状态=Master（接管）
+  PASS  故障切换后 PC1 仍能 ping 通虚拟网关（经 Backup R2 接管）
+  PASS  恢复后 R1（优先级高）抢占回 Master
+
+=== 四·J、IPv6 双栈端到端转发 + ping6 ===
+  PASS  IPv6 场景含 R1/R2/PC1/PC2 四台设备
+  PASS  IPv6 场景含 3 条链路
+  PASS  R1 display ipv6 routing-table 含 2001:db8:2::/64
+  PASS  R1 IPv6 路由表含 Proto=Static 条目
+  PASS  R1 display ipv6 interface 显示 2001:db8:1::1
+  PASS  PC1 ping PC2（IPv4 192.168.2.20）互通
+  PASS  PC1 ping6 PC2（IPv6 2001:db8:2::20）互通
+  PASS  PC2 ping6 PC1（2001:db8:1::10）互通（反向）
+  PASS  PC1 ping6 网关 2001:db8:1::1 可达
+  PASS  R1 ping ipv6 PC2 经 monitor 命令互通
+  PASS  PC1 tracert6 2001:db8:2::20 逐跳显示（≥3 跳）
+  PASS  PC1 tracert(IPv4) 192.168.2.20 逐跳显示（≥3 跳）
+  PASS  删除 R1 IPv6 静态路由后 PC1 ping6 PC2 不通（演示路由必要性）
+  PASS  恢复后 PC1 ping6 PC2 重新互通
+  PASS  dis cu 渲染 ipv6 address 2001:db8:1::1/64
+  PASS  dis cu 渲染 ipv6 route-static
+  PASS  PC1 set ipv6 2001:db8:1::99/64 生效
+  PASS  set ipv6 写入 PC1 接口 ipv6 数组
+  PASS  重复下发相同 ipv6 route-static 不新增条目（去重生效）
+  PASS  带主机位的目的地址重复下发只新增 1 条（按网段去重）
+  PASS  带主机位的目的地址被归一化为网段存储
+  PASS  undo 能删除带主机位目的地址的静态路由
+  PASS  R1 ND 表学到下一跳 2001:db8:12::2
+  PASS  reset ipv6 neighbors 可执行
+  PASS  reset 后 R1 ND 表为空
+
+=== 四·L、VLAN 跨网段访问（三层交换 / VLANIF 网关）===
+  PASS  VLAN 跨网段场景含 CORE/PC1/PC2/PC3 四台设备
+  PASS  VLAN 跨网段场景含 3 条链路（三台 PC 均直连 CORE）
+  PASS  CORE 的 Vlan-interface10 网关地址 192.168.10.1
+  PASS  CORE 的 Vlan-interface20 网关地址 192.168.20.1
+  PASS  两个 VLANIF 均为 up
+  PASS  CORE 有 192.168.10.0/24 直连路由且出接口为 VLAN10
+  PASS  CORE 有 192.168.20.0/24 直连路由且出接口为 VLAN20
+  PASS  PC1 跨网段 ping 通 PC2 192.168.20.10（经 VLANIF 网关转发）
+  PASS  PC2 反向 ping 通 PC1 192.168.10.10
+  PASS  同 VLAN 的 PC2 ping 通 PC3 192.168.20.20
+  PASS  tracert 路径含网关 192.168.10.1
+  PASS  CORE ARP 学到 VLAN10 侧主机 192.168.10.10
+  PASS  CORE ARP 学到 VLAN20 侧主机 192.168.20.10
+  PASS  dis cu 渲染 interface Vlan-interface10
+  PASS  dis cu 渲染 VLANIF20 的网关地址
+  PASS  删除 VLANIF20 网关地址后 PC1 无法访问 192.168.20.10（无转发者）
+  PASS  恢复 VLANIF20 网关地址后 PC1 重新 ping 通
+
+=== 四·M、VLAN 跨交换机跨网段访问（核心三层 + 接入二层）===
+  PASS  跨交换机场景含 CORE / ACC1 / ACC2 / PC1 / PC2 / PC3 六台设备
+  PASS  跨交换机场景含 5 条链路（2 条 trunk 上联 + 3 条 PC 接入）
+  PASS  CORE 的两个 VLANIF 网关均为 up
+  PASS  ACC1 / ACC2 为纯二层交换机（不存在任何三层接口）
+  PASS  CORE 的两个上联 trunk 口均为 up（未被 STP 误阻塞）
+  PASS  ACC1 / ACC2 的上行 trunk 口均为 up
+  PASS  trunk 口同时承载 VLAN 10 与 VLAN 20
+  PASS  PC1 跨交换机跨网段 ping 通 PC2 192.168.20.10（ACC1 trunk → CORE 网关 → ACC2）
+  PASS  PC2 反向 ping 通 PC1 192.168.10.10
+  PASS  同 VLAN 的 PC1 ping 通 PC3 192.168.10.20（跨交换机二层直达）
+  PASS  跨网段 tracert 第一跳是网关 192.168.10.1
+  PASS  跨网段 tracert 第二跳是目的 192.168.20.10
+  PASS  同 VLAN tracert 不出现网关（二层直达，不经三层转发）
+  PASS  CORE ARP 学到 VLAN10 侧主机 192.168.10.10
+  PASS  CORE ARP 学到 VLAN20 侧主机 192.168.20.10
+  PASS  CORE 上联口改回 access 后 PC1 无法访问 192.168.20.10（trunk 断开，VLAN 到不了网关）
+
+=== 四·N、STP 环路与端口阻塞（三台交换机三角形环路）===
+  PASS  STP 场景含 SW1 / SW2 / SW3 / PC1 / PC2 五台设备
+  PASS  STP 场景含 5 台设备
+  PASS  STP 场景含 5 条链路（三条交换机互联成环 + 两条 PC 接入）
+  PASS  SW1（优先级 4096）被选为根桥
+  PASS  SW3 GE1/0/2 角色为 ALTE（阻塞端口）
+  PASS  SW3 GE1/0/2 状态为 DISCARDING
+  PASS  SW3 GE1/0/2 不转发数据（portUp=false）
+  PASS  根桥 SW1 的两个口均为指定端口（DESI）
+  PASS  SW2 的 GE1/0/1 为根端口、GE1/0/2 为指定端口
+  PASS  SW3 的 GE1/0/1 为根端口
+  PASS  未被阻塞的端口均为 forwarding
+  PASS  PC1 ping 通 PC2（环路被 STP 剪断，无广播风暴）
+  PASS  display stp brief 中 GE1/0/2 显示 ALTE / DISCARDING
+  PASS  SW3 执行 stp root primary 后成为根桥
+  PASS  阻塞端口迁移到 SW2 的 GE1/0/1
+  PASS  undo stp priority 可被识别（不带参数也能匹配）
+  PASS  undo stp priority 同时恢复 cfg.stp.priority 与 instances[0].priority
+  PASS  undo 后根桥重新回到 SW1
+  PASS  SW1 GE1/0/2 down 后 SW3 GE1/0/2 变为根端口
+  PASS  SW3 GE1/0/2 由阻塞转为转发
+  PASS  故障切换后 PC1 仍能 ping 通 PC2（冗余链路生效）
+
+=== 四·K、ping / tracert 命令去歧义 ===
+  PASS  找到一个用于 ping 去歧义测试的设备
+  PASS  系统视图 ping 192.168.10.10 不报歧义
+  PASS  系统视图 tracert 192.168.10.10 不报歧义
+  PASS  系统视图 ping -c 3 192.168.10.10 不报歧义
+  PASS  系统视图 tracert -a 1.1.1.1 192.168.10.10 不报歧义
+  PASS  ping 192.168.10.10 正常输出 Ping 头
+  PASS  ping 命令已移除冗余的 <word> 模式
+  PASS  tracert 命令已移除冗余的 <word> 模式
+  PASS  ping 顶层命令模式改为 <host>
+  PASS  tracert 顶层命令模式改为 <host>
+  PASS  engine 新增 <host> token（接受 IPv4 或主机名）
+
+=== 四·O、接口视图直切与 interface range 批量配置 ===
+  PASS  ① int GE1/0/1 进入端口视图
+  PASS  ① 端口视图内可直接 int GE1/0/2（无需 quit）
+  PASS  ① 直切后提示符为 [RANGESW-GE1/0/2]
+  PASS  ① 直切不压栈（栈深度仍为 3）
+  PASS  ① 配置落在 GE1/0/2 上
+  PASS  ① GE1/0/1 未被误配
+  PASS  ① 一次 quit 回到系统视图
+  PASS  ② 端口视图内可直接进 VLAN 接口
+  PASS  ② VLAN 接口之间也可直切
+  PASS  ③ int range GE1/0/1 to GE1/0/5 可执行
+  PASS  ③ 提示符变为 [RANGESW-if-range]
+  PASS  ③ range 下 port access vlan 20 对 5 个口全部生效
+  PASS  ③ 范围外的 GE1/0/6 未被影响
+  PASS  ④ 缩写 int ran + 小写短名可识别
+  PASS  ④ range 下 port trunk permit vlan 10 20 对 3 个口生效
+  PASS  ④ 全名带空格写法可解析
+  PASS  ④ 全名带空格写法批量生效（GE1/0/11~14）
+  PASS  ④ 逗号分隔离散端口可解析
+  PASS  ④ 离散端口批量生效
+  PASS  ④ 中间端口 22 未被影响
+  PASS  ⑤ 端口视图内可直接切到 range 视图
+  PASS  ⑤ range 直切同样不压栈（3）
+  PASS  ⑤ GE1/0/2~4 批量 trunk 生效
+  PASS  ⑤ range 视图内可直切回单端口
+  PASS  ⑤ quit 回系统视图
+  PASS  ⑥ range 下 undo port link-type 可执行
+  PASS  ⑥ undo 对范围内三个口都生效
+  PASS  ⑥ range 下 shutdown 可执行
+  PASS  ⑥ GE1/0/1~3 全部 shutdown
+  PASS  ⑥ range 下 display this 正常输出
+  PASS  ⑥ 不存在的端口范围报错
+  PASS  ⑥ 失败时不进入 range 视图
+
+=== 五、可调宽度的 CSS 变量 ===
+  PASS  CSS 定义 --pal-w（设备库宽度）
+  PASS  CSS 定义 --scn-w（实验说明宽度）
+  PASS  CSS 定义 --insp-w（端口详情宽度）
+  PASS  #main 使用 flex 布局（内容自适应）
+  PASS  CSS 定义 .v-resizer 拖拽条样式
+
+=== 六、关于面板与版本管理 ===
+  PASS  H.ABOUT 已挂载到 window.H3C
+  PASS  当前版本号为 1.9.8
+  PASS  联系方式为 zyztonorrow@qq.com
+  PASS  包含 GitHub 仓库地址
+  PASS  更新日志含 >=5 个版本（1.0.0 起）
+  PASS  更新日志最新条目 == 当前版本号
+  PASS  updated 日期 == 最新条目日期
+  PASS  version.json 与 version.js 版本号一致
+  PASS  version.json 与 version.js 更新日志同步（条目数 + 最新版）
+  PASS  CHANGELOG.md 最新条目版本 == 当前版本
+  PASS  工具栏存在「关于」按钮
+  PASS  关于面板渲染作者/联系方式/GitHub/更新日志
+  PASS  关于面板已弹出（display:flex）
+  PASS  关于面板已移除课程副标题
+  PASS  关于面板已移除「当前版本」信息行
+  PASS  关于面板已移除 .about-sub 节点
+  PASS  联系方式 / GitHub 标签后带冒号
+  PASS  信息区与更新日志之间有分割线
+  PASS  每个版本条目各有独立版本号与日期标签
+  PASS  H3CSIM logo 加粗(900)并增大到 28px
+  PASS  更新日志标题加粗(800)并增大到 17px
+  PASS  版本号与日期上下排列（.cl-top 为 column，不再连在一起）
+  PASS  不同版本记录之间有分割线（.cl-item 上下边框）
+
+=== 终端逐字逐行输出（打字机） ===
+  PASS  终端具备 startRevealLines / step / finishReveal 三件套
+  PASS  submit() 先画旧内容再逐行追加新输出（空间逐行占用）
+  PASS  打字机逐行 appendChild 新节点（而非先建好全部行再填字）
+  PASS  超长输出阈值放宽到 3000 行（dis int 等长输出也有动画）
+  PASS  超长输出按总时长上限自动提速（不会秒出也不会久等）
+  PASS  ping -t 新行排入当前动画队列（不打断正在刷的行）
+  PASS  动画中按回车/空格只快进、不误提交命令
+  PASS  点击屏幕可跳过逐字动画
+  PASS  存在总开关 TYPE_ON（自动化测试可关闭）
+  PASS  无 requestAnimationFrame 的环境自动跳过动画
+  PASS  单次输出有总时长上限并自动提速
+  PASS  命令结果立即完整写入 buffer（动画只作用于 DOM 层）
+  PASS  屏幕按行渲染 .t-line 节点
+  PASS  对外暴露 setTyping 开关
+  PASS  逐字输出时末行显示闪烁光标
+  PASS  逐字速度已调慢（380 字符/秒 + 30ms 行间停顿）
+  PASS  持续任务运行中输入框只读样式已定义
+
+=== PC ping -t 持续探测（随链路/端口状态实时变化）===
+  PASS  Sim 新增 pingOnce（单次探测，供持续 ping 复用真实路径计算）
+  PASS  Sim 新增 pingStats（生成收发统计）
+  PASS  PC ping 支持 -t 参数
+  PASS  PC ping 支持 -n 指定次数
+  PASS  ping -t 返回后台任务 job（头部 + 循环探测）
+  PASS  终端具备 startJob / stopJob 调度
+  PASS  持续任务期间输入框只读（只能 Ctrl+C）
+  PASS  端口 down 时仍取已配置源地址（结果显示为 Request time out，而非"源地址不存在"）
+  PASS  场景含主机设备（2 台）
+  PASS  ping -t 启动后台持续任务
+  PASS  输出含 CTRL_C 提示头
+  PASS  立即输出首行 Reply（无需干等 1 秒）
+  PASS  持续任务期间输入框只读
+  PASS  找到 PC 上联端口
+  PASS  端口 shutdown 后单次探测为 Request time out
+  PASS  端口恢复后探测恢复为 Reply
+  PASS  Ctrl+C 结束持续任务
+  PASS  Ctrl+C 输出收发统计与 Control-C
+  PASS  结束后输入框恢复可输入
+
+=== 九、1.7.0 拓扑交互增强 ===
+  PASS  徽标由独立函数绘制（<g class="link-badge">）
+  PASS  徽标填充用品牌蓝 var(--accent)，未使用红色
+  PASS  徽标样式中不含红色系（#ef4444 / #dc2626 / red）
+  PASS  设备有 1 条链路时徽标显示 "1"
+  PASS  徽标为圆角胶囊（rect 带 rx 圆角）
+  PASS  未连线的设备不显示徽标
+  PASS  设备有 2 条链路时徽标显示 "2"
+  PASS  两条链路各有一条可见连线
+  PASS  同一对设备的两条连线路径不同（不再完全重叠）
+  PASS  只剩一条连线时回到无偏移基准位置（不再错开）
+  PASS  A–B 单条连线不受其它设备对的连线影响
+  PASS  存在虚线跟随逻辑（path.link-ghost）
+  PASS  虚线样式使用 stroke-dasharray（虚线而非实线）
+  PASS  已创建 #layer-ghost 图层
+  PASS  能定位到设备端口圆点
+  PASS  点击起点端口后出现跟随虚线
+  PASS  虚线末端有跟随光标的圆点
+  PASS  虚线路径为 起点→光标 的直线
+  PASS  鼠标移动后虚线终点跟随更新
+  PASS  能定位到对端设备端口圆点
+  PASS  点击第二个端口后建立链路
+  PASS  链路端口为 GE1/0/1 ⇔ GE1/0/5
+  PASS  链路建立后虚线被清除
+  PASS  再次点击端口重新出现虚线
+  PASS  Esc 取消连线并清除虚线
+  PASS  Esc 取消不会误建链路
+  PASS  存在 #topo-tip 悬浮信息小窗容器
+  PASS  小窗不拦截鼠标事件（pointer-events:none）
+  PASS  鼠标移到设备上时小窗显示
+  PASS  设备小窗含主机名与型号
+  PASS  设备小窗含端口数、链路数摘要
+  PASS  链路小窗含两端设备与端口
+  PASS  端口小窗含端口名与状态
+  PASS  已连接端口小窗显示对端设备
+  PASS  空闲端口小窗提示未连接
+  PASS  鼠标移出画布后小窗隐藏
+
+=== 十、新设备自动列排布 ===
+  PASS  添加设备时调用 placeNewDevice 左对齐竖列排布
+  PASS  findFreeSpot 从整体左上角空白起、左对齐自上而下等间距排成一列（非随机散布）
+  PASS  新设备落在视口外时会自动平移视图使其可见
+  PASS  placeNewDevice 把设备分散到互不重叠的位置
+  PASS  三台设备左对齐（x 坐标相同）
+  PASS  三台设备自上而下且间距一致（行高 = 设备高 + 间距）
+  PASS  调色板存在可点击的设备项（12 个）
+  PASS  连续点击已添加 4 台设备
+  PASS  连续添加的 4 台设备两两不重叠
+  PASS  连续添加的设备左对齐（x 坐标全部相同）
+  PASS  连续添加的设备自上而下、行间距完全一致
+  PASS  所有新设备坐标非负（不会跑到画布左上角之外）
+  PASS  在已有拓扑旁新增设备不与原拓扑重叠
+  PASS  新设备彼此左对齐成一列
+  PASS  新列自身等间距
+
+=== 十一、拖拽添加落在鼠标位置 ===
+  PASS  存在 stage 拖放目标
+  PASS  拖拽放置已添加 1 台设备
+  PASS  拖拽放置已添加 1 台设备
+  PASS  拖拽设备未落到竖列锚点 40（走鼠标位置而非列排布）
+  PASS  拖拽落点随鼠标等比例移动（x/y 位移一致，无重排到固定锚点）
+  PASS  拖拽落点随鼠标移动而移动
+  PASS  点击路径仍走竖列锚点（空画布 x=40）
+  PASS  拖拽落点与点击竖列落点不同（两条路径已区分）
+
+=== 十二、display vlan brief 与 MAC/ARP 表学习 ===
+  PASS  display vlan brief 可执行并输出简要 VLAN 列表
+  PASS  display vlan brief 含 VLAN ID / Name / Port 三列表头
+  PASS  display vlan brief 列出 VLAN 10 及其成员端口 GE1/0/1
+  PASS  缩写 dis vlan bri 与 display vlan brief 等价
+  PASS  同 VLAN 下 PC1 ping PC2 二层互通
+  PASS  交换机学到 2 条 MAC 表项（PC1 与 PC2 各一条）
+  PASS  PC1 的 MAC 学到【入端口】GE1/0/1（端口归属正确）
+  PASS  PC2 的 MAC 学到 GE1/0/2（回程方向补全）
+  PASS  纯二层交换机不产生 ARP 表项
+  PASS  二层交换机 display arp 提示无表项
+  PASS  三层交换机 VLANIF10 为 up（内部接口名 VLAN<n> 被正确识别）
+  PASS  PC1 ping VLANIF10 网关可达
+  PASS  三层交换机（配 VLANIF）产生 ARP 表项
+  PASS  用户视图 dir 可列出 flash 文件
+  PASS  用户视图 reset saved-configuration 可执行
+  PASS  系统视图 dir 不可执行（与真机一致）
+  PASS  系统视图 reset saved-configuration 不可执行（与真机一致）
+
+=== 十三、PC 状态面板显示 MAC 地址 ===
+  PASS  Sim.bridgeMac 已导出（面板与转发共用同一 MAC 来源）
+  PASS  PC 状态面板出现「MAC 地址」一行
+  PASS  面板 MAC 为 xxxx-xxxx-xxxx 格式
+  PASS  面板 MAC 与 Sim.bridgeMac(PC) 一致（即转发实际使用的 MAC）
+  PASS  ipconfig /all 的物理地址与面板 MAC 一致
+  PASS  面板显示的 MAC 与交换机 MAC 表中学到的表项一致
+
+=== 十四、悬浮交互增强（1.7.6）===
+  PASS  PC 悬浮窗(devTipHtml)含 MAC 行
+  PASS  PC 悬浮窗 MAC 与 Sim.bridgeMac(PC) 一致（与转发实际 MAC 同源）
+  PASS  端口连线进行中点击空白区域 → 取消连线（提示横幅隐藏）
+  PASS  端口连线进行中点击空白区域 → 未新增链路（确认为取消而非连接）
+  PASS  设备库项悬浮后 pal-tip 显示
+  PASS  pal-tip 含设备型号 + 详细介绍 + 端口规格
+  PASS  pal-tip 含设备简介（intro）
+  PASS  pal-tip 含常用使用场景（usage）
+  PASS  ① system-view 提示符
+  PASS  ① 系统视图 vlan 10 进入 VLAN 视图
+  PASS  ① quit 回到系统视图
+  PASS  ② 进入接口视图
+  PASS  ② 接口视图下 vlan 10 不再报 Unrecognized command
+  PASS  ② 接口视图跳转到 VLAN 视图
+  PASS  ② vlan 视图 quit 直接回系统视图（替换而非压栈）
+  PASS  ③ 接口视图间互跳替换栈顶
+  PASS  ③ 互跳后一次 quit 回系统视图
+  PASS  ④ 接口视图跳 OSPF 视图
+  PASS  ④ 接口视图跳 ACL 视图
+  PASS  ④ 接口视图跳 MST 域视图
+  PASS  ④ 各子视图 quit 均回系统视图
+  PASS  ⑤ ospf 内 area 压栈
+  PASS  ⑤ area quit 回 OSPF 视图
+  PASS  ⑥ 深层视图跳 vlan 成功
+  PASS  ⑥ 深层跳转后 quit 回系统视图（栈已重置）
+  PASS  ⑦ vlan 视图内 vlan 30 互跳替换
+  PASS  ⑦ vlan 互跳后 quit 回系统视图
+  PASS  ⑧ 用户视图 vlan 10 仍报错（真机行为）
+  PASS  ⑧ 用户视图 interface 仍报错（真机行为）
+  PASS  ⑨ 接口视图 display interface brief 仍可用
+  PASS  十六、vlan 视图 -> 接口视图（用户报的问题方向）
+  PASS  十六、vlan->interface 后一次 quit 回系统视图
+  PASS  十六、vlan 视图 -> VLANIF 视图
+  PASS  十六、vlan->VLANIF 后回系统视图
+  PASS  十六、vlan 视图 -> OSPF 视图
+  PASS  十六、vlan->ospf 后回系统视图
+  PASS  十六、vlan 视图 -> ACL 视图
+  PASS  十六、vlan->acl 后回系统视图
+  PASS  十六、vlan 视图 -> MST 域视图
+  PASS  十六、vlan->mst 后回系统视图
+  PASS  十六、OSPF 视图 -> vlan 视图
+  PASS  十六、ospf->vlan 后回系统视图
+  PASS  十六、OSPF 视图 -> 接口视图
+  PASS  十六、ospf->interface 后回系统视图
+  PASS  十六、ACL 视图 -> vlan 视图
+  PASS  十六、acl->vlan 后回系统视图
+  PASS  十六、ACL 视图 -> 接口视图
+  PASS  十六、acl->interface 后回系统视图
+  PASS  十六、MST 域视图 -> vlan 视图
+  PASS  十六、mst->vlan 后回系统视图
+  PASS  十六、OSPF 视图 -> ACL 视图
+  PASS  十六、ospf->acl 后回系统视图
+  PASS  十六、ACL 视图 -> OSPF 视图
+  PASS  十六、acl->ospf 后回系统视图
+
+=== VLAN 隔离回归：不同 VLAN 经 access 互联链路不可互通 ===
+  PASS  VLAN10 的 PC1 经 access-vlan1 互联链路无法 ping 通 VLAN1 的 PC2
+  PASS  反向：VLAN1 的 PC2 亦无法 ping 通 VLAN10 的 PC1
+  PASS  对照：两 PC 同属 VLAN10 且互联 trunk 放行后可互通（证明 noroute 确由 VLAN 隔离造成）
+
+================ 汇总 ================
+PASS: 475   FAIL: 0
+运行时错误：无

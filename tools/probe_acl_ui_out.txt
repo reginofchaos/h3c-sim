@@ -1,0 +1,33 @@
+Could not load link: "https://localhost/h3c-sim/css/style.css?v=1.9.8"
+
+=== ACL display this ===
+  PASS display this 显示 acl basic 2000
+  PASS rule 5 显示完整匹配条件（不再只有动作）
+  PASS rule 10 显示完整匹配条件
+  PASS advanced ACL 标题正确（不再硬编码 basic）
+  PASS advanced rule 显示目的地址
+  PASS display acl 2000 与 display this 输出一致（含完整匹配条件）
+  PASS display acl 2000 显示 rule 10
+
+=== undo acl 删除 ===
+  PASS undo acl basic 2000 成功删除 ACL 2000
+  PASS undo acl advanced 3000 成功删除 ACL 3000
+  PASS undo acl 2000 成功删除 ACL 2000
+  PASS undo acl number 3000 成功删除 ACL 3000
+  PASS 删除 ACL 同时清理接口 packet-filter 引用
+
+=== 终端字体缩放按钮 ===
+  PASS 存在 term-font-out 按钮/标签
+  PASS 存在 term-font-in 按钮/标签
+  PASS 存在 term-font-reset 按钮/标签
+  PASS 存在 term-font-label 按钮/标签
+  PASS A+ 放大终端字号 12.5px → 13.5px
+  PASS A- 缩小终端字号 13.5px → 11.5px
+  PASS 重置恢复默认 12.5px（当前 12.5px）
+  PASS 标签显示当前字号
+  PASS --term-fs 只设在 #terminal，未污染 body
+  PASS 页面整体 zoom 未被改动
+  PASS 放大有上限 24px（当前 24px）
+  PASS 缩小有下限 9px（当前 9px）
+
+结果: 24 pass, 0 fail

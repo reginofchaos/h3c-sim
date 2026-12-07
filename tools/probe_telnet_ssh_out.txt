@@ -1,0 +1,53 @@
+Could not load link: "https://localhost/h3c-sim/css/style.css?v=1.9.8"
+
+=== 服务端命令与状态 ===
+  PASS telnet server enable 生效
+  PASS ssh server enable 生效
+  PASS public-key local create rsa 生效
+  PASS local-user service-type telnet 生效
+  PASS display telnet server status 显示 Enable
+  PASS display ssh server status 显示 Enable
+
+=== 基础可达性 ===
+  PASS PC ping 通 R1 管理地址
+
+=== telnet scheme 登录 ===
+  PASS telnet 输出 Connected
+  PASS 建立连接对象
+  PASS 进入 login 阶段
+  PASS 进入 Password 阶段
+  PASS 认证成功进入 shell
+  PASS 提示符切换到远端设备
+  PASS 远端配置真实生效（sysname）
+  PASS 提示符跟随远端主机名
+  PASS 远端 display current-configuration 反映新配置
+  PASS display users 反映真实 telnet 会话
+  PASS SSH session 列表为空（当前是 telnet）
+  PASS quit 断开连接
+
+=== 认证失败 ===
+  PASS 错误密码提示认证失败
+  PASS 失败后回到 login 阶段
+
+=== VTY ACL 拒绝/放行 ===
+  PASS ACL deny 后无法建立连接
+  PASS 提示被 ACL 2000 拒绝
+  PASS display current-configuration 含 VTY ACL
+  PASS ACL permit 后建立连接
+  PASS permit 后登录成功
+
+=== password / none 认证模式 ===
+  PASS password 模式直接进入 Password 阶段
+  PASS password 模式口令正确登录成功
+  PASS none 模式免认证直接登录
+
+=== SSH user@host 语法 ===
+  PASS ssh user@host 输出 Connected
+  PASS SSH 连接对象 proto=ssh
+  PASS SSH 认证成功
+
+=== 服务端关闭 / 协议限制 ===
+  PASS 关闭 telnet server 后拒绝连接
+  PASS protocol inbound ssh 拒绝 telnet
+
+结果: 34 pass, 0 fail

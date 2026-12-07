@@ -1,0 +1,58 @@
+Could not load link: "https://localhost/h3c-sim/css/style.css?v=1.9.8"
+=== 场景菜单 ===
+  PASS  场景菜单包含 Telnet 实验（索引 12）
+  PASS  场景菜单至少包含 16 个场景
+  PASS  可加载场景 12：Telnet 远程登录实验
+  PASS  实验说明区显示场景名：Telnet 远程登录实验
+  PASS  实验说明包含目标/步骤/预期：Telnet 远程登录实验
+  PASS  可加载场景 13：SSH 安全登录实验
+  PASS  实验说明区显示场景名：SSH 安全登录实验
+  PASS  实验说明包含目标/步骤/预期：SSH 安全登录实验
+  PASS  可加载场景 14：基本 ACL 限制 VTY 登录实验
+  PASS  实验说明区显示场景名：基本 ACL 限制 VTY 登录实验
+  PASS  实验说明包含目标/步骤/预期：基本 ACL 限制 VTY 登录实验
+  PASS  可加载场景 15：高级 ACL 业务流量过滤实验
+  PASS  实验说明区显示场景名：高级 ACL 业务流量过滤实验
+  PASS  实验说明包含目标/步骤/预期：高级 ACL 业务流量过滤实验
+
+=== Telnet 场景行为 ===
+  PASS  重载 Telnet 场景
+  PASS  Telnet 场景包含 PC1 与 R1
+  PASS  PC1 可 ping 通 R1 管理地址
+  PASS  telnet 进入密码认证阶段
+  PASS  密码正确后进入远端 shell
+  PASS  display users 显示 VTY 会话及 PC1 地址
+  PASS  quit 断开 telnet 连接
+
+=== SSH 场景行为 ===
+  PASS  重载 SSH 场景
+  PASS  SSH 场景包含 PC1 与 R1
+  PASS  ssh 进入密码认证阶段
+  PASS  SSH 密码正确后进入远端 shell
+  PASS  display ssh server session 显示 SSH 会话
+  PASS  quit 断开 SSH 连接
+
+=== 基本 ACL 场景行为 ===
+  PASS  重载基本 ACL 场景
+  PASS  基本 ACL 场景包含 PC1、PC2、R1
+  PASS  R1 已创建 ACL 2000 且含 2 条规则
+  PASS  ACL 2000 已应用到 VTY 入方向
+  PASS  ACL 允许 PC1 telnet 登录
+  PASS  ACL 拒绝 PC2 telnet 登录
+  PASS  撤销 VTY ACL 后引用被清空
+  PASS  撤销 ACL 后 PC2 可正常登录
+
+=== 高级 ACL 场景行为 ===
+  PASS  重载高级 ACL 场景
+  PASS  高级 ACL 场景包含 PC1、PC2、R1
+  PASS  R1 已创建 ACL 3000 且含 2 条规则
+  PASS  ACL 3000 已应用到 GE0/0 入方向
+  PASS  ACL 生效时 PC1 仍能 ping 通 R1（permit ip）
+  PASS  ACL 生效时 PC1 无法 telnet 到 R1
+  PASS  ACL 生效时 PC2 仍可 telnet 到 R1
+  PASS  撤销接口 ACL 后引用被清空
+  PASS  撤销 ACL 后 PC1 恢复 telnet 登录
+
+================ 汇总 ================
+PASS: 44   FAIL: 0
+运行时错误：无

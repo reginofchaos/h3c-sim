@@ -1,0 +1,14 @@
+=== 用户拓扑：SW1-1 trunk(permit10) <-> SW2-1 access(vlan10) ===
+PC1 -> PC2: 不通 | reason=undefined | backReason=noroute
+  fwd hops=4 hopDev=[object Object]>[object Object]>[object Object]>[object Object]
+PC2 -> PC1: 不通 | reason=noroute | backReason=null
+  fwd hops=1
+  直接 back forwardPath(PC2->PC1): ok=false reason=noroute hops=1
+  l2Domain(PC1,vlan10) 设备: PC1,SW1,SW2,PC2
+  l2Domain(PC2,vlan10) 设备: PC2,SW2
+  SW1 GE1/0/1: linkType=trunk pvid=1 permit=[10] mode=bridge
+  SW2 GE1/0/1: linkType=access pvid=10 permit=[10] mode=bridge
+
+=== 对照：SW1-1 trunk native vlan 改为 10（两端对齐）===
+PC1 -> PC2: 通 | reason=undefined
+Could not load link: "https://localhost/h3c-sim/css/style.css?v=1.9.8"

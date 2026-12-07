@@ -1,0 +1,60 @@
+
+=== A. 接口视图之间直接跳转 ===
+  PASS  system-view 提示符 [SW1]
+  PASS  int GE1/0/1 提示符
+  PASS  接口视图内可直接 int GE1/0/2（无需 quit）
+  PASS  直切后提示符变为 [SW1-GE1/0/2]
+  PASS  直切不压栈（栈深度不变=3）
+  PASS  配置落在 GE1/0/2 上
+  PASS  GE1/0/1 未被误配
+  PASS  缩写 int g1/0/3 也可直切
+  PASS  一次 quit 直接回到系统视图
+
+=== B. 端口视图 -> VLAN 接口视图 ===
+  PASS  端口视图内可直接进 VLAN 接口
+  PASS  VLAN 接口提示符
+  PASS  Vlan-interface10 已创建且为三层模式
+  PASS  vlan 接口之间也可直切
+  PASS  quit 回系统视图
+
+=== C. interface range 批量配置 ===
+  PASS  int range GE1/0/1 to GE1/0/5 可执行
+  PASS  提示符变为 [SW1-if-range]
+  PASS  range 下 port link-type access 无报错
+  PASS  GE1/0/1~5 全部变成 access
+  PASS  range 下 port access vlan 20 无报错
+  PASS  GE1/0/1~5 access vlan 均为 20
+  PASS  范围外的 GE1/0/6 未被配入 VLAN 20
+  PASS  range 视图 quit 回系统视图
+
+=== D. range 的多种写法 ===
+  PASS  缩写 int ran + 小写短名可识别
+  PASS  GE1/0/6~8 全部 trunk
+  PASS  range 下 port trunk permit vlan 10 20（空格分隔）
+  PASS  trunk permit 对三个口都生效
+  PASS  全名带空格写法可解析
+  PASS  GE1/0/11~14 批量 access 生效
+  PASS  逗号分隔离散端口可解析
+  PASS  离散端口批量生效
+  PASS  中间端口 22 未被配入 VLAN 30
+
+=== E. range 视图也支持直切 ===
+  PASS  先进入单端口视图
+  PASS  端口视图内可直接切到 range 视图
+  PASS  range 直切同样不压栈（3）
+  PASS  GE1/0/2~4 批量 trunk 生效
+  PASS  range 视图内可直切回单端口
+  PASS  quit 回系统视图
+
+=== F. range 下 undo / display 不崩 ===
+  PASS  range 下 undo 命令可执行
+  PASS  undo 对范围内三个口都生效（恢复默认 access vlan 1）
+  PASS  range 下 display this 正常输出
+  PASS  range 下 shutdown 可执行
+  PASS  GE1/0/1~3 全部 shutdown
+
+=== G. 非法 range 参数给出错误提示 ===
+  PASS  不存在的端口范围报错
+  PASS  失败时不进入 range 视图
+
+结果: PASS=44  FAIL=0

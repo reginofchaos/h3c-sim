@@ -1,0 +1,33 @@
+
+=== 一、出厂默认：全局 STP 开启（真机 factory default）===
+  PASS 新建交换机全局 STP 默认开启
+
+=== 二、undo stp global enable（V7 整机关 STP）===
+  PASS undo stp global enable 不报错
+  PASS 全局开关被关闭
+  PASS display stp 显示 Protocol Status :disabled
+  PASS 端口级 stpEnable 仍为 true（未被连坐修改）
+  PASS 全局关闭后本机不再产生任何 STP 端口状态
+
+=== 三、stp global enable 恢复全局 ===
+  PASS stp global enable 不报错
+  PASS 全局开关恢复
+  PASS 恢复后 STP 重新计算端口状态
+
+=== 四、端口级 stp enable / undo stp enable（接口视图）===
+  PASS 接口视图 undo stp enable 不报错
+  PASS GE1/0/1 端口级 STP 关闭
+  PASS 全局 STP 不受影响（两层独立）
+  PASS 接口视图 stp enable 不报错
+  PASS GE1/0/1 端口级 STP 恢复
+
+=== 五、系统视图 stp enable / undo stp enable（V5 兼容语义）===
+  PASS 系统视图 undo stp enable 不报错（V5 兼容）
+  PASS 系统视图 undo stp enable 关闭全局
+  PASS 系统视图 stp enable 开启全局
+
+=== 六、端口级关闭后该端口不参与 STP 计算 ===
+  PASS 关闭的 GE1/0/2 不再出现在 STP 端口状态中
+  PASS 仍开启的 GE1/0/1 正常参与 STP 计算
+
+结果: 19 pass, 0 fail

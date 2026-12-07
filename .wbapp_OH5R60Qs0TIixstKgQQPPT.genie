@@ -1,0 +1,5 @@
+appId: wbapp_OH5R60Qs0TIixstKgQQPPT
+name: H3C网络仿真实验室
+localDir: C:\Users\Admin\WorkBuddy\岳科院教学工作\h3c-sim
+appType: web
+entryHtml: index.html

@@ -1,0 +1,14 @@
+版本 AB.version = ?
+
+=== 当前 vlan测试.json：SW1-1 trunk pvid=1 <-> SW2-1 trunk pvid=10 ===
+PC1 -> PC2: 不通 | fwdReason=undefined | backReason=noroute
+PC2 -> PC1: 不通 | fwdReason=noroute | backReason=null
+
+=== 正确改法：SW1-1 也改 pvid=10（两端 native vlan 对齐） ===
+PC1 -> PC2: 通 | fwdReason=undefined | backReason=undefined
+PC2 -> PC1: 通 | fwdReason=undefined | backReason=undefined
+
+=== 另一种改法：PC 口改回 vlan1（与 trunk native vlan 1 对齐） ===
+PC1 -> PC2: 不通 | fwdReason=noroute | backReason=null
+PC2 -> PC1: 不通 | fwdReason=noroute | backReason=null
+Could not load link: "https://localhost/h3c-sim/css/style.css?v=1.9.8"

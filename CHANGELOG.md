@@ -2,6 +2,14 @@
 
 > 迭代版本号自 **1.0.0** 起，按日汇总版本跨度；回滚的修改不记录。
 
+## [1.9.8] — 2026-12-08 · 新增 Telnet / SSH / 基本 ACL / 高级 ACL 四个实验场景
+- **实验场景菜单扩充至 16 个**：在原 12 个场景之后追加索引 12–15 的四个场景，原有场景索引与 `verify.js` 断言保持不变，避免实验菜单和回归脚本错位
+- **Telnet 远程登录实验**：PC1 直连 R1，预置 `telnet server enable`、VTY password 认证与 `protocol inbound telnet`；实验步骤覆盖 `telnet 192.168.1.1`、密码认证、远端命令执行、`display users` 与断开连接
+- **SSH 安全登录实验**：预置 RSA 本地密钥对、`ssh server enable` 与 VTY SSH 接入；实验步骤覆盖 `ssh admin@192.168.1.1`、密码认证、`display ssh server session` 与断开连接
+- **基本 ACL 限制 VTY 登录实验**：通过 ACL 2000 精确允许 PC1 源地址并拒绝其他来源，在 VTY 入方向应用，对比验证 PC1 可登录而 PC2 被拒绝；撤销 ACL 后 PC2 恢复登录
+- **高级 ACL 业务流量过滤实验**：通过 ACL 3000 匹配 PC1 到 R1 的 TCP 23 端口流量，在 GE0/0 入方向 `packet-filter` 过滤；验证 PC1 仍能 ping 通但无法 telnet，PC2 不受影响，撤销过滤后 PC1 恢复 telnet
+- **新增回归探针 `tools/probe_new_scenarios.js`（44 项断言）**：覆盖四个场景的菜单加载、说明完整性、PC 远程登录、VTY/接口 ACL 生效与撤销；`verify.js` 475 项及 telnet/ssh、ACL、STP 各探针全部通过
+
 ## [1.9.7] — 2026-12-08 · PC 端 telnet/ssh 客户端 + 网络设备 VTY 登录与 ACL 联动
 - **PC 主机终端新增 telnet/ssh 远程登录客户端**：`telnet <IP/主机> [端口]` 与 `ssh <用户@IP/主机> [端口]`；先做双向可达性与接口 ACL 检查，再走目标设备 VTY 认证（scheme/password/none），认证通过后把后续输入透明转发到目标设备的独立 CLI 会话，提示符与 Tab/? 补全同步切换为远端设备
 - **登录流程贴近真机**：显示 Trying/Connected 横幅、`login:`/`Password:` 阶段提示，密码错误累计 3 次断开；`quit`/`logout` 在用户视图断开连接、深层视图回上一级；PC 的 history 与补全覆盖新增命令

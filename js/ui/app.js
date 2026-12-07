@@ -888,6 +888,191 @@
         'PC1 能 ping 通 PC2 的 IPv4 地址 192.168.2.20',
         'PC1 能 ping6 通 PC2 的 IPv6 地址 2001:db8:2::20（双栈均互通）'
       ]
+    },
+    {
+      id: 12,
+      name: 'Telnet 远程登录实验',
+      devices: [
+        { model: 'PC', name: 'PC1', x: 180, y: 340 },
+        { model: 'MSR36-20', name: 'R1', x: 460, y: 340 }
+      ],
+      links: [
+        ['PC1', 'GE0/1', 'R1', 'GE0/0']
+      ],
+      config: [
+        { dev: 'PC1', cmds: ['set ip 192.168.1.10 255.255.255.0 192.168.1.1'] },
+        { dev: 'R1', cmds: [
+          'sysname R1', 'system-view',
+          'interface GE0/0', 'ip address 192.168.1.1 255.255.255.0', 'quit',
+          'telnet server enable',
+          'user-interface vty 0 4',
+          'authentication-mode password',
+          'set authentication password simple 123456',
+          'protocol inbound telnet',
+          'quit', 'return'
+        ] }
+      ],
+      goal: [
+        '掌握 telnet server enable 与 VTY 用户界面基础配置',
+        '理解 authentication-mode password 与 protocol inbound telnet 的作用',
+        '在 PC 上通过 telnet 登录网络设备并验证远程命令行可用'
+      ],
+      steps: [
+        '在 PC1 终端执行 telnet 192.168.1.1，观察 Trying 与 Connected 提示',
+        '在 Password 提示处输入 123456，进入 R1 的用户视图',
+        '在远端会话中执行 display current-configuration | include telnet 查看服务配置',
+        '在 R1 上执行 display users 查看当前 VTY 登录会话',
+        '执行 quit 断开远程连接，返回 PC1 本地命令行'
+      ],
+      expected: [
+        'PC1 能 ping 通 192.168.1.1',
+        'telnet 登录时要求输入密码，输入 123456 后进入 <R1>',
+        '登录成功后可在 PC1 终端中远程执行 R1 命令，display users 能看到 VTY 会话'
+      ]
+    },
+    {
+      id: 13,
+      name: 'SSH 安全登录实验',
+      devices: [
+        { model: 'PC', name: 'PC1', x: 180, y: 340 },
+        { model: 'MSR36-20', name: 'R1', x: 460, y: 340 }
+      ],
+      links: [
+        ['PC1', 'GE0/1', 'R1', 'GE0/0']
+      ],
+      config: [
+        { dev: 'PC1', cmds: ['set ip 192.168.1.10 255.255.255.0 192.168.1.1'] },
+        { dev: 'R1', cmds: [
+          'sysname R1', 'system-view',
+          'interface GE0/0', 'ip address 192.168.1.1 255.255.255.0', 'quit',
+          'public-key local create rsa',
+          'ssh server enable',
+          'user-interface vty 0 4',
+          'authentication-mode password',
+          'set authentication password simple 123456',
+          'protocol inbound ssh',
+          'quit', 'return'
+        ] }
+      ],
+      goal: [
+        '掌握 SSH 服务端启用与 RSA 本地密钥对配置',
+        '理解 protocol inbound ssh 对 VTY 接入协议的限制',
+        '在 PC 上使用 ssh 命令安全登录网络设备并查看会话'
+      ],
+      steps: [
+        '在 R1 上执行 display ssh server status 检查 SSH 服务已开启',
+        '在 PC1 终端执行 ssh admin@192.168.1.1，观察 SSH 连接提示',
+        '在 Password 提示处输入 123456，进入 R1 的用户视图',
+        '在 R1 上执行 display ssh server session 查看 SSH 会话',
+        '执行 quit 断开 SSH 连接，返回 PC1 本地命令行'
+      ],
+      expected: [
+        'PC1 能 ping 通 192.168.1.1',
+        'ssh 登录时要求输入密码，输入 123456 后进入 <R1>',
+        'display ssh server session 能看到来自 PC1 地址 192.168.1.10 的会话'
+      ]
+    },
+    {
+      id: 14,
+      name: '基本 ACL 限制 VTY 登录实验',
+      devices: [
+        { model: 'PC', name: 'PC1', x: 120, y: 340 },
+        { model: 'MSR36-20', name: 'R1', x: 400, y: 340 },
+        { model: 'PC', name: 'PC2', x: 700, y: 340 }
+      ],
+      links: [
+        ['PC1', 'GE0/1', 'R1', 'GE0/0'],
+        ['PC2', 'GE0/1', 'R1', 'GE0/1']
+      ],
+      config: [
+        { dev: 'PC1', cmds: ['set ip 192.168.1.10 255.255.255.0 192.168.1.1'] },
+        { dev: 'PC2', cmds: ['set ip 192.168.2.20 255.255.255.0 192.168.2.1'] },
+        { dev: 'R1', cmds: [
+          'sysname R1', 'system-view',
+          'interface GE0/0', 'ip address 192.168.1.1 255.255.255.0', 'quit',
+          'interface GE0/1', 'ip address 192.168.2.1 255.255.255.0', 'quit',
+          'telnet server enable',
+          'acl basic 2000',
+          'rule 5 permit source 192.168.1.10 0',
+          'rule 10 deny source any',
+          'quit',
+          'user-interface vty 0 4',
+          'authentication-mode password',
+          'set authentication password simple 123456',
+          'protocol inbound telnet',
+          'acl 2000 inbound',
+          'quit', 'return'
+        ] }
+      ],
+      goal: [
+        '掌握基本 ACL 按源地址匹配报文的规则写法',
+        '理解 VTY 登录 ACL 的白名单模型：只有命中 permit 的来源才允许登录',
+        '通过两台 PC 的对比验证 ACL 对远程登录的控制效果'
+      ],
+      steps: [
+        '在 R1 上执行 display acl 2000 检查规则，确认仅允许源地址 192.168.1.10',
+        '在 PC1 上执行 telnet 192.168.1.1，输入密码 123456，验证可以登录',
+        '断开 PC1 连接后切换到 PC2，执行 telnet 192.168.1.1',
+        '观察 PC2 登录被 ACL 拒绝，无法进入认证阶段',
+        '在 R1 的 VTY 视图下执行 undo acl 2000 inbound，再测试 PC2 可正常登录'
+      ],
+      expected: [
+        'PC1 的 telnet 登录成功，PC2 的 telnet 登录被拒绝',
+        'display acl 2000 中能看到 rule 5 permit source 192.168.1.10 0 与 rule 10 deny',
+        '取消 VTY ACL 后 PC2 可以正常 telnet 登录'
+      ]
+    },
+    {
+      id: 15,
+      name: '高级 ACL 业务流量过滤实验',
+      devices: [
+        { model: 'PC', name: 'PC1', x: 120, y: 340 },
+        { model: 'MSR36-20', name: 'R1', x: 400, y: 340 },
+        { model: 'PC', name: 'PC2', x: 700, y: 340 }
+      ],
+      links: [
+        ['PC1', 'GE0/1', 'R1', 'GE0/0'],
+        ['PC2', 'GE0/1', 'R1', 'GE0/1']
+      ],
+      config: [
+        { dev: 'PC1', cmds: ['set ip 192.168.1.10 255.255.255.0 192.168.1.1'] },
+        { dev: 'PC2', cmds: ['set ip 192.168.2.20 255.255.255.0 192.168.2.1'] },
+        { dev: 'R1', cmds: [
+          'sysname R1', 'system-view',
+          'interface GE0/0', 'ip address 192.168.1.1 255.255.255.0', 'quit',
+          'interface GE0/1', 'ip address 192.168.2.1 255.255.255.0', 'quit',
+          'telnet server enable',
+          'user-interface vty 0 4',
+          'authentication-mode password',
+          'set authentication password simple 123456',
+          'protocol inbound telnet',
+          'quit',
+          'acl advanced 3000',
+          'rule 5 deny tcp source 192.168.1.10 0 destination 192.168.1.1 0 destination-port eq 23',
+          'rule 10 permit ip',
+          'quit',
+          'interface GE0/0',
+          'packet-filter 3000 inbound',
+          'quit', 'return'
+        ] }
+      ],
+      goal: [
+        '掌握高级 ACL 同时匹配协议、源地址、目的地址和目的端口的写法',
+        '理解 packet-filter 在接口入方向对业务流量进行过滤',
+        '通过 telnet 对比验证 ACL 对指定服务的控制效果'
+      ],
+      steps: [
+        '在 R1 上执行 display acl 3000，确认拒绝 PC1 到 192.168.1.1 的 TCP 23 端口流量，并允许其他 IP 报文',
+        '在 PC1 上执行 telnet 192.168.1.1，观察连接被 ACL 拒绝',
+        '在 PC1 上执行 ping 192.168.1.1，验证其他 IP 流量仍被 permit ip 放行',
+        '切换到 PC2 执行 telnet 192.168.1.1，输入密码 123456，验证其他源地址不受影响',
+        '在 R1 的 GE0/0 接口视图下执行 undo packet-filter 3000 inbound，再测试 PC1 可正常 telnet 登录'
+      ],
+      expected: [
+        '应用 ACL 后 PC1 无法 telnet 到 192.168.1.1，但 ping 192.168.1.1 仍成功',
+        'PC2 仍能 telnet 到 192.168.1.1，说明 ACL 只过滤指定源地址与服务',
+        '取消接口 packet-filter 后 PC1 能正常 telnet 登录'
+      ]
     }
   ];
 
