@@ -44,10 +44,26 @@
       return { out: '' };
     }
   });
+  /* 真机命令为 service-type（多服务空格分隔）；service-type 为旧版本笔误遗留的隐藏别名 */
+  function setServices(c) {
+    var u = user(c); if (!u) return { out: '' };
+    var vals = String(c.args.text || '').toLowerCase().split(/\s+/);
+    var allow = { ssh: 1, telnet: 1, terminal: 1, http: 1, https: 1, ftp: 1, pad: 1, 'lan-access': 1, stelnet: 'ssh' };
+    vals.forEach(function (v) {
+      var svc = allow[v]; if (svc === 1) svc = v;
+      if (svc && u.services.indexOf(svc) < 0) u.services.push(svc);
+    });
+    return { out: '' };
+  }
   R({
-    views: ['local-user'], pat: 'service-type +ssh|telnet|terminal|http|https|ftp|pad|lan-access', seq: 'aaa',
-    help: '配置用户服务类型',
-    run: function (c) { var u = user(c); if (u.services.indexOf(c.args._0) < 0) u.services.push(c.args._0); return { out: '' }; }
+    views: ['local-user'], pat: 'service-type <text>', seq: 'aaa',
+    help: '配置用户服务类型（可空格分隔多种，如 service-type telnet ssh）',
+    run: setServices
+  });
+  R({
+    views: ['local-user'], pat: 'service-type +ssh|telnet|terminal|http|https|ftp|pad|lan-access', hidden: true, seq: 'aaa',
+    help: '配置用户服务类型（旧写法，建议用 service-type）',
+    run: function (c) { var u = user(c); if (u && u.services.indexOf(c.args._0) < 0) u.services.push(c.args._0); return { out: '' }; }
   });
   R({
     views: ['local-user'], pat: 'access-limit <int>', hidden: true, seq: 'aaa',
@@ -139,16 +155,8 @@
     help: '进入 AUX 用户线视图（经典写法）',
     run: function (c) { return { enter: { view: 'line', arg: 'aux' + c.args.int } }; }
   });
-  R({
-    views: ['line'], pat: 'acl <int> inbound', seq: 'line',
-    help: 'VTY 入方向 ACL 过滤',
-    run: function (c) { c.dev.cfg.vty.aclIn = c.args.int; return { out: '' }; }
-  });
-  R({
-    views: ['line'], pat: 'acl <int> outbound', hidden: true, seq: 'line',
-    help: 'VTY 出方向 ACL 过滤',
-    run: function (c) { c.dev.cfg.vty.aclOut = c.args.int; return { out: '' }; }
-  });
+  /* 注：VTY 的 `acl <acl> inbound|outbound` 命令定义在 acl.js（带 vty 视图判断），
+     此处不再重复注册，否则 `acl 2000 inbound` 会因两条候选同分而报 Ambiguous command。 */
   R({
     views: ['line'], pat: 'authentication-mode +scheme|password|none', seq: 'line',
     help: '配置登录认证方式',

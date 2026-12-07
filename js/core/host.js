@@ -1,12 +1,14 @@
 /* H3C 网络仿真实验室 - 非网络设备（PC / 服务器）主机终端
-   提供与 Comware 不同的主机风格 CLI：ipconfig / ping / tracert / set ip / arp / route 等 */
+   提供与 Comware 不同的主机风格 CLI：ipconfig / ping / tracert / set ip / arp / route
+   以及 telnet / ssh 远程登录客户端（可登录本仿真中的网络设备） */
 (function (H) {
   'use strict';
-  var U = H.U;
+  var U = H.U, S = H.State;
 
   function isHost(d) { return d && (d.type === 'pc' || d.type === 'server'); }
   function ifaceOf(d) { return d.ports[0] ? d.cfg.ifaces[d.ports[0].name] : null; }
   function ipOf(d) { var f = ifaceOf(d); return f && f.ip ? f.ip : null; }
+  function ipAddr(d) { var ip = ipOf(d); return ip ? ip.addr : null; }
 
   var HELP_TEXT = [
     '可用命令：',
@@ -15,6 +17,10 @@
     '  tracert <IP/主机>   跟踪路由路径',
     '  ping6 <IPv6>        测试 IPv6 网络连通性',
     '  tracert6 <IPv6>     跟踪 IPv6 路由路径',
+    '  telnet <IP/主机> [端口]    Telnet 远程登录网络设备（默认端口 23）',
+    '  ssh <用户@IP/主机> [端口]  SSH 远程登录网络设备（默认端口 22）',
+    '  ssh <IP/主机>              以当前用户发起 SSH 登录',
+    '  quit / logout       断开当前 telnet/ssh 连接',
     '  set ip <IP> <掩码> [网关]     配置网卡 IPv4 与默认网关',
     '  set ipv6 <IPv6/前缀> [网关]    配置网卡 IPv6 与默认网关',
     '  arp -a              查看 ARP 表',
@@ -110,11 +116,162 @@
     return out;
   }
 
+  /* ============ Telnet / SSH 远程登录客户端 ============
+     连接状态保存在 PC 会话的 sess.connect 上：
+       { proto, targetId, targetIp, srcIp, dstPort, state:'user'|'pass'|'shell'|'authed',
+         user, remote: <目标设备的独立会话>, auth: 'scheme'|'password'|'none', tries }
+     PC 侧敲 telnet/ssh 后：先做网络可达性（含 ACL）检查，再走设备 VTY 认证，
+     认证通过后把后续输入透明转发到目标设备的独立 CLI 会话。 */
+  function resolveRemote(spec) {
+    // 返回 { dev, ip } —— 支持 IP 或设备名（hostname/name）
+    if (!spec) return null;
+    if (U.isIp(spec)) {
+      var own = H.Sim.findOwner(spec);
+      return own ? { dev: own.dev, ip: spec } : null;
+    }
+    var d = S.getDeviceByName(spec);
+    if (!d) return null;
+    var ip = H.Sim.srcIpOf(d);
+    return ip ? { dev: d, ip: ip } : null;
+  }
+
+  function freshRemoteSession() {
+    return {
+      stack: [{ view: 'user', arg: null }],
+      history: [], histIdx: -1, buffer: [], input: '', mode: 'cli', started: true
+    };
+  }
+
+  /* 建立连接前的准入检查：可达性 + 接口 ACL + 设备服务开关 + VTY ACL。
+     返回 { ok:true, dev, ip } 或 { ok:false, out } */
+  function precheck(dev, spec, proto, port) {
+    var tgt = resolveRemote(spec);
+    if (!tgt) return { ok: false, out: 'Could not resolve host: ' + spec + '\n' };
+    var rd = tgt.dev;
+    var src = ipAddr(dev);
+    var banner = 'Trying ' + tgt.ip + ' ' + port + '...\n';
+    if (!src) return { ok: false, out: banner + 'The source address does not exist.\n' };
+    // 服务端开关
+    if (proto === 'telnet') {
+      if (!rd.cfg.telnet || !rd.cfg.telnet.enable)
+        return { ok: false, out: banner + 'Connection refused: Telnet server is disabled on ' + (rd.cfg.hostname || rd.name) + '.\n' };
+    } else {
+      if (!rd.cfg.ssh || !rd.cfg.ssh.enable)
+        return { ok: false, out: banner + 'Connection refused: SSH server is disabled on ' + (rd.cfg.hostname || rd.name) + '.\n' };
+    }
+    // 仅网络设备有 VTY
+    if (isHost(rd)) return { ok: false, out: banner + 'Connection refused: no VTY service on host.\n' };
+    // VTY 允许的协议
+    var vp = (rd.cfg.vty && rd.cfg.vty.protocol) || 'all';
+    if (vp !== 'all' && vp !== proto)
+      return { ok: false, out: banner + 'Connection refused: protocol inbound ' + vp + ' does not allow ' + proto + '.\n' };
+    // 去程 + 回程可达（含接口 packet-filter ACL，proto=tcp 带端口）
+    var f1 = H.Sim.forwardPath(dev, src, tgt.ip, { proto: 'tcp', dstPort: port });
+    if (!f1.ok) return { ok: false, out: banner + 'Connection timed out. (' + (f1.reason || 'unreachable') + ')\n' };
+    var f2 = H.Sim.forwardPath(rd, tgt.ip, src, { proto: 'tcp', srcPort: port });
+    if (!f2.ok) return { ok: false, out: banner + 'Connection timed out. No response from remote. (' + (f2.reason || 'unreachable') + ')\n' };
+    // VTY 登录 ACL（白名单模型：无匹配即拒绝）
+    var av = H.Sim.vtyAclCheck(rd, { srcIp: src, dstIp: tgt.ip, proto: 'tcp', dstPort: port });
+    if (av.action === 'deny')
+      return { ok: false, out: banner + 'Connection refused by ACL ' + av.acl + '.\n' };
+    return { ok: true, dev: rd, ip: tgt.ip, banner: banner };
+  }
+
+  function startRemote(dev, sess, proto, spec, port) {
+    if (sess.connect) return { out: 'Already connected. Enter quit to disconnect first.\n' };
+    var pr = precheck(dev, spec, proto, port);
+    if (!pr.ok) return { out: pr.out };
+    var rd = pr.dev, vty = rd.cfg.vty || {};
+    var auth = vty.auth || 'scheme';
+    var conn = {
+      proto: proto, targetId: rd.id, targetIp: pr.ip, srcIp: ipAddr(dev), dstPort: port,
+      state: 'user', user: '', tries: 0, auth: auth, remote: freshRemoteSession(),
+      hostname: rd.cfg.hostname || rd.name
+    };
+    sess.connect = conn;
+    var lines = pr.banner +
+      'Connected to ' + pr.ip + '.\n' +
+      'Press CTRL+K to abort\n\n' +
+      (proto === 'ssh' ? '******************************************************************************\n' +
+        '* Copyright (c) 2004-2026 New H3C Technologies Co., Ltd. All rights reserved.  *\n' +
+        '******************************************************************************\n\n' : '');
+    if (auth === 'none') {
+      conn.state = 'shell';
+      lines += 'Login authentication successful.\n\n';
+      lines += H.Engine.bannerFor(rd).join('\n') + '\n';
+    } else if (auth === 'password') {
+      conn.state = 'pass';
+      lines += 'Password:';
+    } else {
+      conn.state = 'user';
+      lines += 'login:';
+    }
+    return { out: lines };
+  }
+
+  /* 校验登录凭据：scheme 查 local-user（含 service-type），password 比对 VTY 密码 */
+  function authOk(conn, user, password) {
+    var rd = S.getDevice(conn.targetId);
+    if (!rd) return false;
+    if (conn.auth === 'password') return !!password && password === (rd.cfg.vty && rd.cfg.vty.password);
+    if (conn.auth === 'none') return true;
+    var u = (rd.cfg.users || []).filter(function (x) { return x.name === user; })[0];
+    if (!u || u.password == null) return false;
+    if (u.password !== password) return false;
+    // service-type 必须包含当前协议（老数据 services 为空时放行）
+    var svc = conn.proto === 'ssh' ? 'ssh' : 'telnet';
+    if (u.services && u.services.length && u.services.indexOf(svc) < 0) return false;
+    return true;
+  }
+
+  function finishAuth(sess, conn, dev) {
+    var rd = S.getDevice(conn.targetId);
+    conn.state = 'shell';
+    var tail = '\nLogin authentication successful.\n\n';
+    if (rd) tail += H.Engine.bannerFor(rd).join('\n') + '\n';
+    return { out: tail };
+  }
+
+  /* 已连接状态下的输入分发：认证阶段处理凭据，shell 阶段透传到远端设备会话 */
+  function connectedExec(dev, sess, line, cmd) {
+    var conn = sess.connect;
+    var rd = S.getDevice(conn.targetId);
+    if (!rd) { sess.connect = null; return { out: 'Connection closed by remote host.\n' }; }
+    // shell 态下 quit/logout/exit：真机在用户视图退出即断开连接，在深层视图则回上一级
+    if (conn.state === 'shell' && (cmd === 'quit' || cmd === 'logout' || cmd === 'exit')) {
+      var top = H.Engine.curView(conn.remote);
+      if (cmd === 'logout' || !top || top.view === 'user') {
+        sess.connect = null;
+        return { out: '\nConnection closed by foreign host.\n' };
+      }
+    }
+    if (conn.state === 'user') {
+      conn.user = line;
+      conn.state = 'pass';
+      return { out: 'Password:' };
+    }
+    if (conn.state === 'pass') {
+      if (authOk(conn, conn.user, line)) return finishAuth(sess, conn, dev);
+      conn.tries++;
+      if (conn.tries >= 3) { sess.connect = null; return { out: '\nToo many authentication failures.\nConnection closed by foreign host.\n' }; }
+      conn.user = '';
+      conn.state = 'user';
+      return { out: '\n% Authentication failed.\nlogin: ' };
+    }
+    // shell：透传到目标设备独立会话；quit/return 等视图导航在远端会话内生效
+    var r = H.Engine.exec(rd, conn.remote, line);
+    if (r && (r.enter || r.exit || r.toUser || r.toSystem)) H.Sim.invalidate();
+    return r;
+  }
+
   function exec(dev, sess, line) {
     line = String(line || '').replace(/^\s+/, '').replace(/\s+$/, '');
     if (!line) return { out: '' };
     var tokens = line.split(/\s+/);
     var cmd = tokens[0].toLowerCase();
+
+    // 已建立 telnet/ssh 连接：所有输入交给连接处理器
+    if (sess && sess.connect) return connectedExec(dev, sess, line, cmd);
 
     if (cmd === '?' || cmd === 'help') return { out: HELP_TEXT };
     if (cmd === 'cls' || cmd === 'clear') { sess.buffer = []; return { out: '' }; }
@@ -170,6 +327,17 @@
       return { out: (typeof r6.out === 'string') ? r6.out : r6.out.join('\n') };
     }
 
+    if (cmd === 'telnet' || cmd === 'ssh') {
+      var proto = (cmd === 'telnet') ? 'telnet' : 'ssh';
+      var port = (proto === 'ssh') ? 22 : 23;
+      var spec = tokens[1];
+      if (!spec) return { out: '用法: ' + cmd + ' <' + (proto === 'ssh' ? '用户@' : '') + 'IP或主机名> [端口]', err: true };
+      if (tokens[2] && /^\d+$/.test(tokens[2])) port = parseInt(tokens[2], 10);
+      // ssh user@host / ssh host
+      if (proto === 'ssh' && spec.indexOf('@') > 0) spec = spec.slice(spec.indexOf('@') + 1);
+      return startRemote(dev, sess, proto, spec, port);
+    }
+
     if (cmd === 'set') {
       if (tokens[1] === 'ipv6') {
         var a6 = tokens[2], gw6 = tokens[3] || '';
@@ -195,9 +363,14 @@
   }
 
   function complete(dev, sess, line) {
+    // 已登录远端：用目标设备的命令补全
+    if (sess && sess.connect && sess.connect.state === 'shell') {
+      var rd = S.getDevice(sess.connect.targetId);
+      if (rd) return H.Engine.complete(rd, sess.connect.remote, line);
+    }
     var toks = line.split(/\s+/);
     var last = toks[toks.length - 1] || '';
-    var cmds = ['ipconfig', 'ping', 'tracert', 'arp', 'route', 'set', 'hostname', 'cls', 'clear', 'help'];
+    var cmds = ['ipconfig', 'ping', 'ping6', 'tracert', 'tracert6', 'telnet', 'ssh', 'arp', 'route', 'set', 'hostname', 'cls', 'clear', 'quit', 'logout', 'help'];
     var arr = cmds.filter(function (c) { return c.indexOf(last.toLowerCase()) === 0; });
     arr.sort();
     if (arr.length === 1) return { type: 'single', value: arr[0] };
@@ -205,8 +378,25 @@
     return { type: 'none' };
   }
 
-  function help(dev, sess, line) { return HELP_TEXT; }
-  function promptFor(dev) { return dev.name + '>'; }
+  function help(dev, sess, line) {
+    if (sess && sess.connect && sess.connect.state === 'shell') {
+      var rd = S.getDevice(sess.connect.targetId);
+      if (rd) return H.Engine.help(rd, sess.connect.remote, line);
+    }
+    return HELP_TEXT;
+  }
+  function promptFor(dev, sess) {
+    // 连接态提示符：认证阶段显示 login:/Password:，登录成功后显示远端设备提示符
+    if (sess && sess.connect) {
+      var conn = sess.connect;
+      if (conn.state === 'user') return 'login: ';
+      if (conn.state === 'pass') return 'Password: ';
+      var rd = S.getDevice(conn.targetId);
+      if (rd) return H.Engine.promptFor(rd, conn.remote);
+      return conn.hostname + '>';
+    }
+    return dev.name + '>';
+  }
 
   H.Host = {
     isHost: isHost,

@@ -104,11 +104,36 @@
     views: ['*'], pat: 'display power', global: true, seq: 'monitor',
     help: '显示电源状态', run: function () { return { out: ' Power 1:\n  State    : Normal\n  Type     : AC' }; }
   });
+  /* 汇总当前仿真中经过本设备 VTY 建立的远程登录会话（来自各 PC 的 telnet/ssh 客户端） */
+  function remoteSessionsOf(dev) {
+    var rows = [], idx = 0;
+    var devs = (H.State && H.State.S && H.State.S.devices) || [];
+    devs.forEach(function (d) {
+      var sess = H.State.getSession(d.id);
+      var cn = sess && sess.connect;
+      if (!cn || cn.state !== 'shell' || cn.targetId !== dev.id) return;
+      rows.push(['+ ' + idx, 'VTY ' + idx, '00:00:00', String(stable(d.id + dev.id, 9000) + 1000),
+        cn.proto.toUpperCase(), (d.cfg.hostname || d.name) + ' (' + cn.srcIp + ')']);
+      idx++;
+    });
+    return rows;
+  }
   R({
     views: ['*'], pat: 'display users', global: true, seq: 'monitor',
     help: '显示在线用户',
     run: function (c) {
-      return { out: U.table(['Idx', 'Line', 'Idle Time', 'Pid', 'Type'], [['+ 0', 'VTY 0', '00:00:00', String(stable(c.dev.id, 9000) + 1000), 'SSH']]) };
+      var rows = remoteSessionsOf(c.dev);
+      if (!rows.length) return { out: 'No remote user is logged in.' };
+      return { out: U.table(['Idx', 'Line', 'Idle Time', 'Pid', 'Type', 'User'], rows) };
+    }
+  });
+  R({
+    views: ['*'], pat: 'display ssh server session', global: true, seq: 'monitor',
+    help: '显示 SSH 服务器会话',
+    run: function (c) {
+      var rows = remoteSessionsOf(c.dev).filter(function (r) { return r[4] === 'SSH'; });
+      if (!rows.length) return { out: 'No SSH session is established.' };
+      return { out: U.table(['Idx', 'Line', 'Idle Time', 'Pid', 'Type', 'User'], rows) };
     }
   });
   R({

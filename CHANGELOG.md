@@ -2,6 +2,14 @@
 
 > 迭代版本号自 **1.0.0** 起，按日汇总版本跨度；回滚的修改不记录。
 
+## [1.9.7] — 2026-12-08 · PC 端 telnet/ssh 客户端 + 网络设备 VTY 登录与 ACL 联动
+- **PC 主机终端新增 telnet/ssh 远程登录客户端**：`telnet <IP/主机> [端口]` 与 `ssh <用户@IP/主机> [端口]`；先做双向可达性与接口 ACL 检查，再走目标设备 VTY 认证（scheme/password/none），认证通过后把后续输入透明转发到目标设备的独立 CLI 会话，提示符与 Tab/? 补全同步切换为远端设备
+- **登录流程贴近真机**：显示 Trying/Connected 横幅、`login:`/`Password:` 阶段提示，密码错误累计 3 次断开；`quit`/`logout` 在用户视图断开连接、深层视图回上一级；PC 的 history 与补全覆盖新增命令
+- **VTY 登录 ACL 真正生效**：新增 `Sim.vtyAclCheck()`，VTY 下 `acl <num> inbound` 绑定基本 ACL 后按白名单模型校验登录源 IP（命中 permit 才放行，deny 或无匹配拒绝），与接口 packet-filter 的默认 permit 语义区分
+- **修复 ACL 源地址匹配失效**：`sim.js` 的 `aclCheck()` 旧代码用 `if (r.src)` 包住源匹配分支，但 `parseRule` 解析到的是 `srcAddr/srcWild`，导致 basic ACL 的 source 条件形同虚设；改为直接判 `srcAddr`，packet-filter 与 VTY ACL 的源过滤均恢复
+- **修复 VTY ACL 命令歧义**：`sec.js` 与 `acl.js` 各注册了一条 `acl <int> inbound`，导致 `acl 2000 inbound` 报 Ambiguous command；移除 sec.js 的重复定义，保留 acl.js 带 vty 视图判断的版本并补 `undo`
+- **网络设备 telnet/ssh 命令核对**：新增 service-type（多服务空格分隔，旧写法兼容保留）、`display ssh server session`；`display users` 改为展示真实 telnet/ssh 会话而非硬编码行；`display current-configuration` 导出 service-type
+- **新增回归探针 `tools/probe_telnet_ssh.js`（34 项断言）**：telnet/ssh 登录全流程、三种认证模式、ACL 放行/拒绝、服务端开关与协议限制、display users；`verify.js` 维持 475 项全通过，其余探针均通过
 ## [1.9.6] — 2026-12-07 · ACL 全面核对与修复，终端区域独立字号缩放
 - **修复 ACL 视图下 `display this` 只显示规则编号与动作、丢失匹配条件**：此前 rule 段硬编码为 `rule id action`，`source` / `destination` / 端口 / `time-range` 等全部丢失。抽取统一 rule 行格式化函数 `aclRuleLine()`，`display current-configuration`、`display this`、`display acl` 三处共用，输出与真机一致
 - **修复 `undo acl basic 2000` 等删除命令全部报 `Unrecognized command`**：根因是引擎会先剥离 `undo` 前缀再匹配命令，原先注册的 `pat:'undo acl <int>'` 永远无法命中。改为给各 `acl <类型> <编号>` 创建命令补 `undoFn`，并新增隐藏 `acl <int>` 承载简写 `undo acl 2000`；`undo acl basic/advanced/number 2000` 与 `undo acl 2000` 四种写法均可删除

@@ -854,10 +854,11 @@
       var r = rules[i];
       if (r.action === 'deny' && !r.src) { /* rule deny 全匹配 */ }
       var okSrc = true, okDst = true, okProto = true, okPort = true;
-      if (r.src) {
-        if (r.srcAddr != null) {
-          okSrc = U.wildMatch(pkt.srcIp, r.srcAddr, r.srcWild == null ? '0.0.0.0' : r.srcWild);
-        }
+      // 源地址匹配：ACL 规则由 parseRule 解析到 srcAddr/srcWild（不存在 r.src 字段），
+      // 旧代码用 if (r.src) 包住导致源匹配分支永远不执行——basic ACL 的 source 条件形同虚设。
+      // 这里直接判 srcAddr，使 packet-filter / VTY 登录 ACL 的源地址过滤真正生效。
+      if (r.srcAddr != null) {
+        okSrc = U.wildMatch(pkt.srcIp, r.srcAddr, r.srcWild == null ? '0.0.0.0' : r.srcWild);
       }
       if (r.dstAddr != null) {
         okDst = U.wildMatch(pkt.dstIp, r.dstAddr, r.dstWild == null ? '0.0.0.0' : r.dstWild);
@@ -896,6 +897,23 @@
     if (aclId == null) return { action: 'permit' };
     return aclCheck(dev, aclId, pkt);
   }
+
+  /* VTY 登录 ACL 检查（telnet / ssh 连接建立时调用）。
+     语义对齐真机：VTY 下 acl <num> inbound 绑定基本 ACL 后，
+     仅命中 permit 规则才允许登录；命中 deny 或无匹配（未显式 permit）均拒绝。
+     这与接口 packet-filter「无匹配默认 permit」不同——登录是白名单模型。 */
+  function vtyAclCheck(dev, pkt) {
+    var aclId = dev.cfg.vty && dev.cfg.vty.aclIn;
+    if (aclId == null) return { action: 'permit', matched: false, noAcl: true };
+    var a = dev.cfg.acl[aclId];
+    if (!a || !a.rules || !a.rules.length) return { action: 'permit', matched: false, empty: true };
+    var r = aclCheck(dev, aclId, pkt);
+    // aclCheck 未命中时返回 permit/def=true；对 VTY 登录要改为默认拒绝
+    if (r.def && !r.matched) return { action: 'deny', matched: false, acl: aclId, def: true };
+    r.acl = aclId;
+    return r;
+  }
+  Sim.vtyAclCheck = vtyAclCheck;
 
   /* 策略路由匹配 */
   function pbrLookup(dev, pkt) {

@@ -9,7 +9,7 @@
 
 > 《计算机网络设备配置》课程配套教学工具 —— 纯前端、零依赖的 H3C（Comware）风格交换机 / 路由器仿真终端。
 
-[![当前版本](https://img.shields.io/badge/version-1.9.6-blue)](CHANGELOG.md)
+[![当前版本](https://img.shields.io/badge/version-1.9.7-blue)](CHANGELOG.md)
 [![许可](https://img.shields.io/badge/license-教学用途-green)](LICENSE)
 
 ### 简介
@@ -38,6 +38,7 @@ H3C 网络仿真实验室是一个**纯前端、无构建步骤**的网络设备
 
 | 版本 | 日期 | 要点 |
 | --- | --- | --- |
+| 1.9.7 | 2026-12-08 | PC 端 telnet/ssh 客户端 + 网络设备 VTY 登录与 ACL 联动；修复 ACL 源匹配与 VTY ACL 命令歧义 |
 | 1.9.6 | 2026-12-07 | ACL 全面核对与修复：display this / display acl 显示完整 rule，undo acl 各写法可删除并清理引用；终端区域独立 A-/A+ 字号缩放（不影响整页） |
 | 1.9.5 | 2026-09-21 | 补齐 V7 两层 STP 开关：新增 stp global enable（全局）与 undo stp global enable，并修复全局关闭后仍生成端口状态 |  
 | 1.9.4 | 2026-09-21 | display stp 修复：端口段由硬编码假端口改为逐端口真实状态（角色/开销/指定桥），未连接端口不再显示 |  
@@ -83,7 +84,7 @@ H3C 网络仿真实验室是一个**纯前端、无构建步骤**的网络设备
 
 > A teaching tool for the *Computer Network Device Configuration* course — a pure-frontend, zero-dependency H3C (Comware) style switch / router simulation terminal.
 
-[![Version](https://img.shields.io/badge/version-1.9.6-blue)](CHANGELOG.md)
+[![Version](https://img.shields.io/badge/version-1.9.7-blue)](CHANGELOG.md)
 [![License](https://img.shields.io/badge/license-Educational-green)](LICENSE)
 
 ### Introduction
@@ -113,6 +114,7 @@ Iterative versioning starts at **1.0.0**, summarized per day; rolled-back change
 
 | Version | Date | Highlights |
 | --- | --- | --- |
+| 1.9.7 | 2026-12-08 | PC telnet/ssh clients + device VTY login with ACL enforcement; fixed ACL source matching and VTY ACL command ambiguity |
 | 1.9.6 | 2026-12-07 | ACL overhaul: display this / display acl now print full rule match conditions; all undo acl variants delete ACL and clear references; terminal-only A-/A+ font zoom without page-level zoom |
 | 1.9.5 | 2026-09-21 | V7 two-layer STP switches: added stp global enable / undo stp global enable (global) alongside interface-level stp enable; fixed stale port states after global disable |
 | 1.9.4 | 2026-09-21 | display stp fix: port section now prints real per-port STP state instead of one hardcoded fake port; unlinked (down) ports no longer shown |

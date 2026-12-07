@@ -320,6 +320,10 @@
       var id = parseInt(c.args.acl, 10);
       if (/^vty/.test(c.view.arg)) { if (c.args._1 === 'inbound') c.dev.cfg.vty.aclIn = id; else c.dev.cfg.vty.aclOut = id; }
       return { out: '' };
+    },
+    undo: function (c) {
+      if (/^vty/.test(c.view.arg)) { if (c.args._1 === 'inbound') c.dev.cfg.vty.aclIn = null; else c.dev.cfg.vty.aclOut = null; }
+      return { out: '' };
     }
   });
   /* 删除 ACL 已改为各 acl <type> <int> 命令的 undo 处理（引擎会剥离 undo 前缀后匹配），

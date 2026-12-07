@@ -11,11 +11,25 @@
     author: '烧坏的内存条',
     contact: 'zyztonorrow@qq.com',
     github: 'https://github.com/reginofchaos/h3c-sim',
-    version: '1.9.6',
-    updated: '2026-12-07',
+    version: '1.9.7',
+    updated: '2026-12-08',
     license: '教学用途 · 自由用于课堂实验',
     // 按日汇总的版本跨度；index 0 为最新版本
     changelog: [
+      {
+        version: '1.9.7',
+        date: '2026-12-08',
+        title: "PC 端 telnet / ssh 客户端 + 网络设备 VTY 登录与 ACL 联动",
+        changes: [
+          "PC 主机终端新增 telnet/ssh 远程登录客户端：先做双向可达性与接口 ACL 检查，再走目标设备 VTY 认证（scheme/password/none），认证通过后把后续输入透明转发到目标设备的独立 CLI 会话，提示符与 Tab/? 补全同步切换为远端设备",
+          "登录流程贴近真机：Trying/Connected 横幅、login:/Password: 阶段提示，密码错误 3 次断开；quit/logout 在用户视图断开、深层视图回上一级；PC 的 history 与补全覆盖新增命令",
+          "VTY 登录 ACL 真正生效：新增 Sim.vtyAclCheck()，VTY 下 acl num inbound 绑定基本 ACL 后按白名单模型校验登录源 IP（命中 permit 才放行，deny 或无匹配拒绝），与接口 packet-filter 的默认 permit 语义区分",
+          "修复 ACL 源地址匹配失效：sim.js 的 aclCheck() 旧代码用 if (r.src) 包住源匹配分支，但 parseRule 解析到的是 srcAddr/srcWild，导致 basic ACL 的 source 条件形同虚设；改为直接判 srcAddr，packet-filter 与 VTY ACL 的源过滤均恢复",
+          "修复 VTY ACL 命令歧义：sec.js 与 acl.js 各注册了一条 acl 编号 inbound，导致命令报 Ambiguous；移除 sec.js 重复定义，保留 acl.js 带 vty 视图判断的版本并补 undo",
+          "网络设备 telnet/ssh 命令核对：新增 service-type（多服务空格分隔，旧写法兼容保留）、display ssh server session；display users 改为展示真实会话；display current-configuration 导出 service-type",
+          "新增回归探针 tools/probe_telnet_ssh.js（34 项断言）；verify.js 维持 475 项全通过，其余探针均通过"
+        ]
+      },
       {
         version: '1.9.6',
         date: '2026-12-07',
