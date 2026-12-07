@@ -958,6 +958,31 @@
     });
     var tt = document.getElementById('term-toggle');
     if (tt) tt.addEventListener('click', function () { togglePanel('terminal'); });
+    bindTermFont();
+  }
+  /* 终端区域独立字体缩放：只改 #terminal 内的 --term-fs，不影响页面的整体 zoom（TOPO.zoomBy） */
+  var TERM_FS_KEY = 'h3csim_term_font_size';
+  var TERM_FS_MIN = 9, TERM_FS_MAX = 24, TERM_FS_STEP = 1, TERM_FS_DEFAULT = 12.5;
+  function loadTermFs() {
+    try {
+      var v = parseFloat(localStorage.getItem(TERM_FS_KEY));
+      return isFinite(v) && v >= TERM_FS_MIN && v <= TERM_FS_MAX ? v : TERM_FS_DEFAULT;
+    } catch (e) { return TERM_FS_DEFAULT; }
+  }
+  function applyTermFs(px) {
+    px = Math.max(TERM_FS_MIN, Math.min(TERM_FS_MAX, Math.round(px * 10) / 10));
+    var term = $('terminal');
+    if (term) term.style.setProperty('--term-fs', px + 'px');
+    try { localStorage.setItem(TERM_FS_KEY, String(px)); } catch (e) {}
+    var label = $('term-font-label');
+    if (label) label.textContent = (Math.round(px * 10) / 10) + 'px';
+  }
+  function bindTermFont() {
+    applyTermFs(loadTermFs()); // 恢复上次设置
+    var out = $('term-font-out'), inn = $('term-font-in'), reset = $('term-font-reset');
+    if (out) out.addEventListener('click', function () { applyTermFs(loadTermFs() - TERM_FS_STEP); });
+    if (inn) inn.addEventListener('click', function () { applyTermFs(loadTermFs() + TERM_FS_STEP); });
+    if (reset) reset.addEventListener('click', function () { applyTermFs(TERM_FS_DEFAULT); });
   }
   function togglePanel(name) {
     document.body.classList.toggle(name + '-hidden');

@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>H3C 网络仿真实验室</title>
-  <link rel="stylesheet" href="css/style.css?v=1.9.5" />
+  <link rel="stylesheet" href="css/style.css?v=1.9.6" />
 </head>
 <body>
   <!-- 顶部工具栏 -->
@@ -113,6 +113,12 @@
     <div class="term-resizer" id="term-resizer" title="拖拽调整终端高度"></div>
     <div class="term-bar">
       <div id="term-tabs" class="term-tabs"></div>
+      <div class="term-font-ctl">
+        <button id="term-font-out" class="term-font-btn" title="缩小终端字体">A-</button>
+        <span id="term-font-label" class="term-font-label" title="当前终端字体大小">12.5px</span>
+        <button id="term-font-in" class="term-font-btn" title="放大终端字体">A+</button>
+        <button id="term-font-reset" class="term-font-btn" title="恢复默认终端字体">重置</button>
+      </div>
       <button id="term-toggle" class="term-toggle" title="隐藏/显示终端">▾</button>
     </div>
     <div id="term-screen" class="term-screen"></div>
@@ -151,27 +157,27 @@
   </div>
 
   <!-- 脚本按依赖顺序加载（无构建步骤，原生 JS） -->
-  <script src="js/core/utils.js?v=1.9.5"></script>
-  <script src="js/core/version.js?v=1.9.5"></script>
-  <script src="js/core/models.js?v=1.9.5"></script>
-  <script src="js/core/state.js?v=1.9.5"></script>
-  <script src="js/core/engine.js?v=1.9.5"></script>
-  <script src="js/core/host.js?v=1.9.5"></script>
-  <script src="js/core/sim.js?v=1.9.5"></script>
-  <script src="js/cmds/base.js?v=1.9.5"></script>
-  <script src="js/cmds/l2.js?v=1.9.5"></script>
-  <script src="js/cmds/l3.js?v=1.9.5"></script>
-  <script src="js/cmds/route.js?v=1.9.5"></script>
-  <script src="js/cmds/wan.js?v=1.9.5"></script>
-  <script src="js/cmds/nat.js?v=1.9.5"></script>
-  <script src="js/cmds/acl.js?v=1.9.5"></script>
-  <script src="js/cmds/qos.js?v=1.9.5"></script>
-  <script src="js/cmds/sec.js?v=1.9.5"></script>
-  <script src="js/cmds/nms.js?v=1.9.5"></script>
-  <script src="js/cmds/monitor.js?v=1.9.5"></script>
-  <script src="js/cmds/config.js?v=1.9.5"></script>
-  <script src="js/ui/topology.js?v=1.9.5"></script>
-  <script src="js/ui/terminal.js?v=1.9.5"></script>
-  <script src="js/ui/app.js?v=1.9.5"></script>
+  <script src="js/core/utils.js?v=1.9.6"></script>
+  <script src="js/core/version.js?v=1.9.6"></script>
+  <script src="js/core/models.js?v=1.9.6"></script>
+  <script src="js/core/state.js?v=1.9.6"></script>
+  <script src="js/core/engine.js?v=1.9.6"></script>
+  <script src="js/core/host.js?v=1.9.6"></script>
+  <script src="js/core/sim.js?v=1.9.6"></script>
+  <script src="js/cmds/base.js?v=1.9.6"></script>
+  <script src="js/cmds/l2.js?v=1.9.6"></script>
+  <script src="js/cmds/l3.js?v=1.9.6"></script>
+  <script src="js/cmds/route.js?v=1.9.6"></script>
+  <script src="js/cmds/wan.js?v=1.9.6"></script>
+  <script src="js/cmds/nat.js?v=1.9.6"></script>
+  <script src="js/cmds/acl.js?v=1.9.6"></script>
+  <script src="js/cmds/qos.js?v=1.9.6"></script>
+  <script src="js/cmds/sec.js?v=1.9.6"></script>
+  <script src="js/cmds/nms.js?v=1.9.6"></script>
+  <script src="js/cmds/monitor.js?v=1.9.6"></script>
+  <script src="js/cmds/config.js?v=1.9.6"></script>
+  <script src="js/ui/topology.js?v=1.9.6"></script>
+  <script src="js/ui/terminal.js?v=1.9.6"></script>
+  <script src="js/ui/app.js?v=1.9.6"></script>
 </body>
 </html>

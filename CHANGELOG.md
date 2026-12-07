@@ -2,6 +2,15 @@
 
 > 迭代版本号自 **1.0.0** 起，按日汇总版本跨度；回滚的修改不记录。
 
+## [1.9.6] — 2026-12-07 · ACL 全面核对与修复，终端区域独立字号缩放
+- **修复 ACL 视图下 `display this` 只显示规则编号与动作、丢失匹配条件**：此前 rule 段硬编码为 `rule id action`，`source` / `destination` / 端口 / `time-range` 等全部丢失。抽取统一 rule 行格式化函数 `aclRuleLine()`，`display current-configuration`、`display this`、`display acl` 三处共用，输出与真机一致
+- **修复 `undo acl basic 2000` 等删除命令全部报 `Unrecognized command`**：根因是引擎会先剥离 `undo` 前缀再匹配命令，原先注册的 `pat:'undo acl <int>'` 永远无法命中。改为给各 `acl <类型> <编号>` 创建命令补 `undoFn`，并新增隐藏 `acl <int>` 承载简写 `undo acl 2000`；`undo acl basic/advanced/number 2000` 与 `undo acl 2000` 四种写法均可删除
+- **删除 ACL 时同步清理引用**：新增 `detachAcl()`，删除 ACL 一并清空接口 `packet-filter` / `traffic-filter` 与 VTY 登录限制上的 `aclIn` / `aclOut` 引用，避免留下悬空配置
+- **全面核对 ACL 相关功能**：创建（basic/advanced/mac/number/name）、rule 配置与撤销、step/description、接口应用与撤销、按名称应用、VTY 登录限制、`display acl all` / `display acl <编号>` / `display packet-filter`；统一 rule 行渲染并补齐 MAC / user ACL 类型标题
+- **终端区域新增独立字体缩放按钮**：终端标题栏增加 `A-` / 当前字号 / `A+` / 重置，仅调整 `#terminal` 内的 CSS 变量 `--term-fs`（9–24px，默认 12.5px，步长 1px），localStorage 持久化；**不改动 body / stage 的 zoom、不缩放整页**，拓扑与面板等其他区域完全不受影响，解决放大内容必须缩放整页导致显示不全的问题
+- **新增回归探针 `tools/probe_acl_ui.js`（24 项断言）**：覆盖 rule 完整匹配条件、advanced ACL 类型标题、四种 undo acl 写法、删除时接口引用清理、字体按钮放大/缩小/重置与上下限、`--term-fs` 不污染 body 与页面 zoom
+- 回归测试 `verify.js` 维持 **475** 项断言全通过；`probe_ifrange.js` 44 项、`probe_stpdisp.js` 18 项、`probe_stpenable.js` 19 项、VLAN 相关探针均通过
+
 ## [1.9.5] — 2026-09-21 · 补齐 Comware V7 两层 STP 开关：stp global enable（全局）与 stp enable（端口）
 - **新增 V7 标准全局命令 `stp global enable`（系统视图）**，对应关闭命令 `undo stp global enable`。此前模拟器只有 V5 兼容写法的 `stp enable`，学生按教材敲 `undo stp global enable` 会报 `Unrecognized command`
 - **明确两层开关语义**：整机关生成树用 `undo stp global enable`；只让某端口不参与 STP 用接口视图下的 `undo stp enable`。系统视图的 `stp enable`（V5 兼容写法）保留，帮助文案已标注 V7 建议改用 `stp global enable`

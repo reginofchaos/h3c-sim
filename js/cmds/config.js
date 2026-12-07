@@ -10,6 +10,24 @@
 
   function vlanListText(v) { return U.vlanListText(v || []); }
 
+  /* ACL 规则行统一格式化（display current-configuration / display this 共用），
+     与 monitor.js 的 display acl 输出保持一致，避免 display this 只显示动作丢失匹配条件 */
+  function aclRuleLine(r) {
+    var ln = ' rule ' + r.id + ' ' + r.action;
+    if (r.proto) ln += ' ' + r.proto;
+    else if (r.protoNum != null) ln += ' protocol ' + r.protoNum;
+    if (r.srcAddr != null) ln += ' source ' + r.srcAddr + ' ' + (r.srcWild || '0.0.0.0');
+    if (r.dstAddr != null) ln += ' destination ' + r.dstAddr + ' ' + (r.dstWild || '0.0.0.0');
+    if (r.srcPort != null) ln += ' source-port ' + (r.srcOp || 'eq') + ' ' + r.srcPort + (r.srcPort2 != null ? ' ' + r.srcPort2 : '');
+    if (r.dstPort != null) ln += ' destination-port ' + (r.dstOp || 'eq') + ' ' + r.dstPort + (r.dstPort2 != null ? ' ' + r.dstPort2 : '');
+    if (r.srcMac) ln += ' source-mac ' + r.srcMac + (r.srcMacMask ? ' ' + r.srcMacMask : '');
+    if (r.timeRange) ln += ' time-range ' + r.timeRange;
+    if (r.log) ln += ' logging';
+    if (r.counting) ln += ' counting';
+    return ln;
+  }
+  Config.aclRuleLine = aclRuleLine;
+
   function ifaceCfg(dev, name, f, out) {
     var isL3 = /^(VLAN|Loop|Tun|RAGG)/.test(name) || f.mode === 'route';
     if (/^Loop/.test(name)) out.push('interface LoopBack' + name.slice(4));
@@ -354,15 +372,9 @@
     Object.keys(cfg.acl || {}).map(Number).sort(function (a, b) { return a - b; }).forEach(function (id) {
       var a = cfg.acl[id];
       o.push('acl ' + (a.type === 'advanced' ? 'advanced ' : a.type === 'mac' ? 'mac ' : 'basic ') + id);
-      (a.rules || []).forEach(function (r) {
-        var ln = ' rule ' + r.id + ' ' + r.action;
-        if (r.proto) ln += ' ' + r.proto;
-        if (r.srcAddr != null) ln += ' source ' + r.srcAddr + ' ' + (r.srcWild || '0.0.0.0');
-        if (r.dstAddr != null) ln += ' destination ' + r.dstAddr + ' ' + (r.dstWild || '0.0.0.0');
-        if (r.dstPort != null) ln += ' destination-port ' + r.dstOp + ' ' + r.dstPort + (r.dstPort2 != null ? ' ' + r.dstPort2 : '');
-        if (r.srcMac) ln += ' source-mac ' + r.srcMac;
-        o.push(ln);
-      });
+      if (a.step && a.step !== 5) o.push(' step ' + a.step);
+      if (a.description || a.desc) o.push(' description ' + (a.description || a.desc));
+      (a.rules || []).forEach(function (r) { o.push(aclRuleLine(r)); });
       sep(o);
     });
 
@@ -573,9 +585,13 @@
         return o.join('\n');
       }
       case 'acl': {
+        var a = cfg.acl[view.arg.id];
+        if (!a) return '#';
         o.push('#');
-        o.push('acl basic ' + view.arg.id);
-        (cfg.acl[view.arg.id].rules || []).forEach(function (r) { o.push(' rule ' + r.id + ' ' + r.action); });
+        o.push('acl ' + (a.type === 'advanced' ? 'advanced ' : a.type === 'mac' ? 'mac ' : 'basic ') + a.id);
+        if (a.step && a.step !== 5) o.push(' step ' + a.step);
+        if (a.description || a.desc) o.push(' description ' + (a.description || a.desc));
+        (a.rules || []).forEach(function (r) { o.push(aclRuleLine(r)); });
         o.push('#');
         return o.join('\n');
       }

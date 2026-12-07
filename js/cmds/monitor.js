@@ -1025,9 +1025,12 @@
     }
   });
   function aclOne(a) {
-    var t = a.type === 'basic' ? 'Basic IPv4 ACL' : a.type === 'advanced' ? 'Advanced IPv4 ACL' : 'MAC ACL';
+    var t = a.type === 'basic' ? 'Basic IPv4 ACL' : a.type === 'advanced' ? 'Advanced IPv4 ACL' : a.type === 'mac' ? 'MAC ACL' : 'User-defined ACL';
     var s = t + ' ' + a.id + ', ' + a.rules.length + ' rules,\nACL\'s step is ' + (a.step || 5) + '\n';
+    // 复用 config.js 的统一 rule 行格式化，保证 display acl / display this / display current-configuration 输出一致
+    var lineFn = (H.Config && H.Config.aclRuleLine) ? H.Config.aclRuleLine : null;
     a.rules.forEach(function (r) {
+      if (lineFn) { s += lineFn(r) + '\n'; return; }
       var ln = ' rule ' + r.id + ' ' + r.action;
       if (r.proto) ln += ' ' + r.proto;
       if (r.srcAddr != null) ln += ' source ' + r.srcAddr + ' ' + (r.srcWild || '0.0.0.0');

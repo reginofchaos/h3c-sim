@@ -19,6 +19,18 @@
     if (!dev.cfg.acl[k]) dev.cfg.acl[k] = { id: Number(id), type: type || aclTypeOf(id) || 'basic', rules: [], step: 5, desc: '' };
     return dev.cfg.acl[k];
   }
+  /* 删除 ACL 时同步清理接口 / VTY 上对该 ACL 的引用，避免 packet-filter 指向不存在的 ACL */
+  function detachAcl(dev, id) {
+    Object.keys(dev.cfg.ifaces || {}).forEach(function (n) {
+      var f = dev.cfg.ifaces[n];
+      if (f.aclIn === id) f.aclIn = null;
+      if (f.aclOut === id) f.aclOut = null;
+    });
+    if (dev.cfg.vty) {
+      if (dev.cfg.vty.aclIn === id) dev.cfg.vty.aclIn = null;
+      if (dev.cfg.vty.aclOut === id) dev.cfg.vty.aclOut = null;
+    }
+  }
 
   /* 解析 rule 剩余文本 */
   function parseRule(type, text) {
@@ -90,6 +102,13 @@
       if (id < 2000 || id > 2999) return { out: 'Error: A basic ACL number must be in the range 2000 to 2999.', err: true };
       ensureAcl(c.dev, id, 'basic');
       return { enter: { view: 'acl', arg: { id: id, type: 'basic' } } };
+    },
+    undo: function (c) {
+      var id = parseInt(c.args.int, 10);
+      if (!c.dev.cfg.acl[id]) return { out: 'Error: The ACL does not exist.', err: true };
+      delete c.dev.cfg.acl[id];
+      detachAcl(c.dev, id);
+      return { out: '' };
     }
   });
   R({
@@ -100,6 +119,13 @@
       if (id < 3000 || id > 3999) return { out: 'Error: An advanced ACL number must be in the range 3000 to 3999.', err: true };
       ensureAcl(c.dev, id, 'advanced');
       return { enter: { view: 'acl', arg: { id: id, type: 'advanced' } } };
+    },
+    undo: function (c) {
+      var id = parseInt(c.args.int, 10);
+      if (!c.dev.cfg.acl[id]) return { out: 'Error: The ACL does not exist.', err: true };
+      delete c.dev.cfg.acl[id];
+      detachAcl(c.dev, id);
+      return { out: '' };
     }
   });
   R({
@@ -110,6 +136,13 @@
       if (id < 4000 || id > 4999) return { out: 'Error: A MAC ACL number must be in the range 4000 to 4999.', err: true };
       ensureAcl(c.dev, id, 'mac');
       return { enter: { view: 'acl', arg: { id: id, type: 'mac' } } };
+    },
+    undo: function (c) {
+      var id = parseInt(c.args.int, 10);
+      if (!c.dev.cfg.acl[id]) return { out: 'Error: The ACL does not exist.', err: true };
+      delete c.dev.cfg.acl[id];
+      detachAcl(c.dev, id);
+      return { out: '' };
     }
   });
   R({
@@ -120,6 +153,32 @@
       if (!t) return { out: 'Error: Unsupported ACL number.', err: true };
       ensureAcl(c.dev, id, t);
       return { enter: { view: 'acl', arg: { id: id, type: t } } };
+    },
+    undo: function (c) {
+      var id = parseInt(c.args.int, 10);
+      if (!c.dev.cfg.acl[id]) return { out: 'Error: The ACL does not exist.', err: true };
+      delete c.dev.cfg.acl[id];
+      detachAcl(c.dev, id);
+      return { out: '' };
+    }
+  });
+  /* 真机简写：undo acl <int>（不带 basic/advanced 类型）。引擎会剥离 undo 前缀后按 acl <int> 匹配，
+     因此需要一个隐藏的 acl <int> 命令承载其 undo；run 等同 acl number <int>。 */
+  R({
+    views: ['system'], pat: 'acl <int>', hidden: true, seq: 'acl',
+    help: '按编号操作 ACL（简写）',
+    run: function (c) {
+      var id = parseInt(c.args.int, 10), t = aclTypeOf(id);
+      if (!t) return { out: 'Error: Unsupported ACL number.', err: true };
+      ensureAcl(c.dev, id, t);
+      return { enter: { view: 'acl', arg: { id: id, type: t } } };
+    },
+    undo: function (c) {
+      var id = parseInt(c.args.int, 10);
+      if (!c.dev.cfg.acl[id]) return { out: 'Error: The ACL does not exist.', err: true };
+      delete c.dev.cfg.acl[id];
+      detachAcl(c.dev, id);
+      return { out: '' };
     }
   });
   R({
@@ -263,10 +322,7 @@
       return { out: '' };
     }
   });
-  R({
-    views: ['system'], pat: 'undo acl <int>', hidden: true, seq: 'acl',
-    help: '删除 ACL',
-    run: function (c) { delete c.dev.cfg.acl[c.args.int]; return { out: '' }; }
-  });
+  /* 删除 ACL 已改为各 acl <type> <int> 命令的 undo 处理（引擎会剥离 undo 前缀后匹配），
+     原先 pat:'undo acl <int>' 的写法永远无法命中——引擎先把 undo 剥掉了。 */
 
 })(window.H3C);
