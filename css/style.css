@@ -170,6 +170,35 @@ body {
 }
 .scn-info ul { padding-left: 15px; }
 .scn-info li { font-size: 11.5px; color: #a8b4c4; line-height: 1.65; margin: 3px 0; }
+.scn-info .scn-note {
+  font-size: 11px; color: #fcd34d; line-height: 1.55; background: rgba(252,211,77,.08);
+  border: 1px solid rgba(252,211,77,.35); border-radius: 6px; padding: 7px 8px; margin-bottom: 9px;
+}
+.scn-info .scn-actions { display: flex; gap: 6px; margin: 6px 0; }
+.scn-info .scn-btn, .scn-info .scn-mini {
+  font: inherit; cursor: pointer; border: 1px solid var(--accent); border-radius: 5px;
+  background: rgba(37,99,235,.2); color: var(--accent2); padding: 3px 8px; font-size: 10.5px;
+}
+.scn-info .scn-btn:hover, .scn-info .scn-mini:hover { background: rgba(37,99,235,.34); }
+.scn-info .scn-btn.ghost { border-color: var(--line); background: transparent; color: var(--muted); }
+.scn-info .scn-progress { font-size: 10.5px; color: var(--muted); margin-bottom: 4px; }
+.scn-info .scn-cmdlist { list-style: none; padding: 0; margin: 0; max-height: 240px; overflow: auto; }
+.scn-info .scn-cmd {
+  display: flex; align-items: center; gap: 6px; padding: 5px 6px; margin-bottom: 4px;
+  border: 1px solid var(--line); border-left: 2px solid var(--accent); border-radius: 5px;
+  background: rgba(255,255,255,.02);
+}
+.scn-info .scn-cmd.done { opacity: .55; border-left-color: #22c55e; }
+.scn-info .scn-cmd-head { flex: 1; min-width: 0; }
+.scn-info .scn-dev { display: block; font-size: 9.5px; color: var(--accent2); }
+.scn-info .scn-code {
+  display: block; font-size: 10.5px; color: #d7e2f0; white-space: pre-wrap; word-break: break-all; line-height: 1.45;
+}
+.scn-info .scn-log {
+  margin: 6px 0 0; padding: 6px 7px; max-height: 120px; overflow: auto;
+  background: rgba(0,0,0,.28); border: 1px solid var(--line); border-radius: 5px;
+  color: #9fb2c8; font-size: 10px; line-height: 1.5; white-space: pre-wrap; word-break: break-all;
+}
 
 /* ===== 拓扑画布 ===== */
 #topo { width: 100%; height: 100%; display: block; cursor: default; }

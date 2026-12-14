@@ -43,6 +43,17 @@
     var sess = S.getSession(dev.id);
     cmds.forEach(function (c) { E.exec(dev, sess, c); });
   }
+  /* 实验场景默认不预配置：spec.config 只作为“参考配置步骤”。
+     下面把每个场景的 config 展平成有序步骤，供实验说明区逐步执行。 */
+  var scnCurrentIdx = -1;
+  var scnDone = [];
+  function scenarioSteps(spec) {
+    var steps = [];
+    (spec && spec.config || []).forEach(function (g) {
+      (g.cmds || []).forEach(function (cmd) { steps.push({ dev: g.dev, cmd: cmd }); });
+    });
+    return steps;
+  }
   function toast(msg) { /* 拓扑已自带 toast，这里简单用 stage 内的提示 */
     var t = document.createElement('div');
     t.textContent = msg;
@@ -1076,7 +1087,47 @@
     }
   ];
 
-  /* 实验说明：在左侧面板渲染当前场景的目标 / 步骤 / 预期结果 */
+  /* 实验说明：设备默认未配置；配置命令按原场景 config 顺序展示，供学员逐步执行 */
+  function scnRefreshState() {
+    var box = $('scn-info'); if (!box) return;
+    var steps = scenarioSteps(SCENARIOS[scnCurrentIdx]);
+    var done = 0;
+    steps.forEach(function (_, i) { if (scnDone[i]) done++; });
+    var prog = box.querySelector('#scn-progress');
+    if (prog) prog.textContent = '配置进度：' + done + ' / ' + steps.length;
+    box.querySelectorAll('.scn-cmd').forEach(function (li) {
+      var i = Number(li.getAttribute('data-i'));
+      li.className = 'scn-cmd' + (scnDone[i] ? ' done' : '');
+    });
+  }
+  function scnFindDev(name) {
+    var found = null;
+    (S.S.devices || []).forEach(function (d) {
+      if (!found && (d.name === name || (d.cfg && d.cfg.hostname === name))) found = d;
+    });
+    return found;
+  }
+  function scnRunStep(i) {
+    var spec = SCENARIOS[scnCurrentIdx];
+    var steps = scenarioSteps(spec);
+    var st = steps[i];
+    if (!st) return;
+    var d = scnFindDev(st.dev);
+    var log = $('scn-log');
+    if (!d) {
+      if (log) log.textContent = '找不到设备：' + st.dev;
+      return;
+    }
+    var r = E.exec(d, S.getSession(d.id), st.cmd) || {};
+    var out = String(r.out || '');
+    if (r.err) out = '[命令错误]\n' + out;
+    scnDone[i] = true;
+    Sim.invalidate();
+    S.emit('reload');
+    scnRefreshState();
+    if (log) log.textContent = '第 ' + (i + 1) + ' 步 [' + st.dev + '] ' + st.cmd + '\n' + (out || '命令已执行，无输出。');
+    toast('已执行第 ' + (i + 1) + ' 步：' + st.dev);
+  }
   function renderScenarioInfo(idx) {
     var box = $('scn-info'); if (!box) return;
     var spec = SCENARIOS[idx];
@@ -1089,15 +1140,44 @@
       (arr || []).forEach(function (t) { h += '<li>' + esc(t) + '</li>'; });
       return h + '</ul>';
     }
+    var steps = scenarioSteps(spec);
     var h = '<div class="scn-title">' + esc(spec.name) + '</div>';
+    h += '<div class="scn-note">设备与链路已就位，但尚未预配置。请按下方步骤逐台设备执行命令，完成后再验证预期结果。</div>';
     h += '<div class="scn-block"><div class="scn-t">实验目标</div>' + list(spec.goal) + '</div>';
     h += '<div class="scn-block"><div class="scn-t">实验步骤</div>' + list(spec.steps) + '</div>';
+    h += '<div class="scn-block"><div class="scn-t">配置命令（按顺序执行）</div>';
+    h += '<div class="scn-actions"><button class="scn-btn" data-scn-act="next">执行下一步</button><button class="scn-btn ghost" data-scn-act="reset">重置实验</button></div>';
+    h += '<div id="scn-progress" class="scn-progress"></div>';
+    h += '<ol class="scn-cmdlist">';
+    steps.forEach(function (st, i) {
+      h += '<li class="scn-cmd" data-i="' + i + '">';
+      h += '<div class="scn-cmd-head"><span class="scn-dev">' + esc(st.dev) + '</span><code class="scn-code">' + esc(st.cmd) + '</code></div>';
+      h += '<button class="scn-mini" data-scn-act="run" data-i="' + i + '">执行</button>';
+      h += '</li>';
+    });
+    h += '</ol><pre id="scn-log" class="scn-log">尚未执行配置命令。</pre></div>';
     h += '<div class="scn-block"><div class="scn-t">预期结果</div>' + list(spec.expected) + '</div>';
     box.innerHTML = h;
+    scnRefreshState();
+    box.querySelectorAll('[data-scn-act]').forEach(function (btn) {
+      btn.addEventListener('click', function (e) {
+        e.stopPropagation();
+        var act = btn.getAttribute('data-scn-act');
+        if (act === 'run') scnRunStep(Number(btn.getAttribute('data-i')));
+        else if (act === 'next') {
+          var next = -1;
+          for (var i = 0; i < steps.length; i++) { if (!scnDone[i]) { next = i; break; } }
+          if (next < 0) toast('所有配置步骤均已执行。');
+          else scnRunStep(next);
+        } else if (act === 'reset') loadScenario(idx);
+      });
+    });
   }
 
   function loadScenario(idx) {
     var spec = SCENARIOS[idx]; if (!spec) return;
+    scnCurrentIdx = idx;
+    scnDone = [];
     renderScenarioInfo(idx);
     S.clearAll();
     var map = {};
@@ -1109,9 +1189,7 @@
       var a = map[l[0]], b = map[l[2]];
       if (a && b) S.addLink(a.id, l[1], b.id, l[3]);
     });
-    (spec.config || []).forEach(function (c) {
-      var dev = map[c.dev]; if (dev) applyCmds(dev, c.cmds);
-    });
+    /* 重要：不再自动执行 spec.config。配置命令只在实验说明区按步骤展示，由学员自行执行。 */
     Sim.invalidate();
     S.S.meta.title = spec.name; $('topo-title').value = spec.name;
     S.emit('reload');
@@ -1119,7 +1197,7 @@
     var first = S.S.devices[0];
     if (first) TERM.openTab(first.id);
     TOPO.setSelected(first ? first.id : null);
-    toast('已加载实验：' + spec.name);
+    toast('已加载实验：' + spec.name + '（设备未预配置）');
   }
 
   /* ============ 工具栏 ============ */

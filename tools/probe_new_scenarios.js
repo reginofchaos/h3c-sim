@@ -64,7 +64,15 @@ function main() {
   const S = H.State, Sim = H.Sim, E = H.Engine;
   const doc = window.document;
 
-  function load(idx) {
+  function applySteps() {
+    const total = doc.querySelectorAll('#scn-info .scn-mini[data-scn-act="run"]').length;
+    for (let i = 0; i < total; i++) {
+      const stepBtn = doc.querySelector('#scn-info .scn-mini[data-scn-act="run"][data-i="' + i + '"]');
+      if (stepBtn) stepBtn.dispatchEvent(new window.MouseEvent('click', { bubbles: true }));
+    }
+    Sim.invalidate();
+  }
+  function load(idx, configured) {
     const stale = doc.querySelector('#scn-menu');
     if (stale && stale.parentNode) stale.parentNode.removeChild(stale);
     const btn = doc.querySelector('[data-act="scenario"]');
@@ -73,6 +81,7 @@ function main() {
     const item = doc.querySelector('.scn-item[data-i="' + idx + '"]');
     if (!item) return false;
     item.dispatchEvent(new window.MouseEvent('click', { bubbles: true }));
+    if (configured !== false) applySteps();
     Sim.invalidate();
     return true;
   }
@@ -104,6 +113,32 @@ function main() {
     ok(info.indexOf(name) >= 0, '实验说明区显示场景名：' + name);
     ok(/目标|实验目标/.test(info) && /步骤|实验步骤/.test(info) && /预期|预期结果/.test(info), '实验说明包含目标/步骤/预期：' + name);
   });
+
+  console.log('\n=== 全部 16 个场景默认未预配置 ===');
+  for (let i = 0; i < 16; i++) {
+    ok(load(i, false), '场景 ' + i + ' 可加载且不自动下发配置');
+    const t = doc.querySelector('#scn-info') ? doc.querySelector('#scn-info').textContent : '';
+    ok(/尚未预配置/.test(t), '场景 ' + i + ' 说明含未预配置提示');
+    ok(doc.querySelectorAll('#scn-info .scn-mini[data-scn-act="run"]').length > 0, '场景 ' + i + ' 提供可执行配置步骤');
+  }
+
+  console.log('\n=== 默认未配置与逐步执行 ===');
+  ok(load(12, false), '加载 Telnet 场景但不自动配置');
+  let rawPC = dev('PC1'), rawR = dev('R1');
+  ok(!!rawPC && !!rawR, '未配置场景仍已创建设备与链路');
+  ok(!(rawPC.cfg.ifaces['GE0/1'] && rawPC.cfg.ifaces['GE0/1'].ip), 'PC1 初始未配置 IP');
+  ok(!(rawR.cfg.ifaces['GE0/0'] && rawR.cfg.ifaces['GE0/0'].ip), 'R1 初始未配置接口 IP');
+  ok(!rawR.cfg.vty || !rawR.cfg.vty.password, 'R1 初始未配置 VTY 认证口令');
+  const infoText = doc.querySelector('#scn-info').textContent;
+  ok(/尚未预配置/.test(infoText), '实验说明提示设备尚未预配置');
+  ok(/配置命令（按顺序执行）/.test(infoText), '实验说明提供有序配置步骤');
+  const stepBtns = doc.querySelectorAll('#scn-info .scn-mini[data-scn-act="run"]');
+  ok(stepBtns.length > 0, '每条配置命令提供单独执行按钮', 'steps=' + stepBtns.length);
+  ok(!!doc.querySelector('#scn-info [data-scn-act="next"]'), '提供“执行下一步”按钮');
+  ok(!!doc.querySelector('#scn-info [data-scn-act="reset"]'), '提供“重置实验”按钮');
+  doc.querySelector('#scn-info [data-scn-act="next"]').dispatchEvent(new window.MouseEvent('click', { bubbles: true }));
+  ok(!!rawPC.cfg.ifaces['GE0/1'] && !!rawPC.cfg.ifaces['GE0/1'].ip, '执行一步后 PC1 IP 已配置');
+  ok(/配置进度：1 \//.test(doc.querySelector('#scn-info').textContent), '进度显示已推进一步');
 
   console.log('\n=== Telnet 场景行为 ===');
   ok(load(12), '重载 Telnet 场景');
