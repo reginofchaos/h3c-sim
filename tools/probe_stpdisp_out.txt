@@ -25,10 +25,10 @@
 -------[CIST Global Info][Mode MSTP]-------
 ----[Port1(GigabitEthernet1/0/1)][FORWARDING]----
  Port Role           :CIST Root Port
- Desg. Bridge/Port   :4096.0aef6ce60001 / 128.1
+ Desg. Bridge/Port   :4096.02a493270001 / 128.1
 ----[Port2(GigabitEthernet1/0/2)][DISCARDING]----
  Port Role           :CIST Alternate Port
- Desg. Bridge/Port   :8192.0ab27f9c0001 / 128.2
+ Desg. Bridge/Port   :8192.0a7e077e0001 / 128.2
   PASS SW3 输出 2 个端口块
   PASS SW3 Port1 块正常
   PASS SW3 有一个根端口（CIST Root Port）

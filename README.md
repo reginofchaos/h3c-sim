@@ -9,7 +9,7 @@
 
 > 《计算机网络设备配置》课程配套教学工具 —— 纯前端、零依赖的 H3C（Comware）风格交换机 / 路由器仿真终端。
 
-[![当前版本](https://img.shields.io/badge/version-1.9.9-blue)](CHANGELOG.md)
+[![当前版本](https://img.shields.io/badge/version-1.9.10-blue)](CHANGELOG.md)
 [![许可](https://img.shields.io/badge/license-教学用途-green)](LICENSE)
 
 ### 简介
@@ -38,6 +38,7 @@ H3C 网络仿真实验室是一个**纯前端、无构建步骤**的网络设备
 
 | 版本 | 日期 | 要点 |
 | --- | --- | --- |
+| 1.9.10 | 2026-12-15 | 实验步骤与配置命令逐条对应，移除执行按钮与进度；学员在终端手动逐步配置并验证 |
 | 1.9.9 | 2026-12-14 | 全部实验改为默认未预配置、按步骤引导配置；提供单步执行、执行下一步、重置与进度提示 |
 | 1.9.8 | 2026-12-08 | 新增 Telnet、SSH、基本 ACL、高级 ACL 四个内置实验场景；配套场景加载与行为回归探针 |
 | 1.9.7 | 2026-12-08 | PC 端 telnet/ssh 客户端 + 网络设备 VTY 登录与 ACL 联动；修复 ACL 源匹配与 VTY ACL 命令歧义 |
@@ -86,7 +87,7 @@ H3C 网络仿真实验室是一个**纯前端、无构建步骤**的网络设备
 
 > A teaching tool for the *Computer Network Device Configuration* course — a pure-frontend, zero-dependency H3C (Comware) style switch / router simulation terminal.
 
-[![Version](https://img.shields.io/badge/version-1.9.9-blue)](CHANGELOG.md)
+[![Version](https://img.shields.io/badge/version-1.9.10-blue)](CHANGELOG.md)
 [![License](https://img.shields.io/badge/license-Educational-green)](LICENSE)
 
 ### Introduction
@@ -116,6 +117,7 @@ Iterative versioning starts at **1.0.0**, summarized per day; rolled-back change
 
 | Version | Date | Highlights |
 | --- | --- | --- |
+| 1.9.10 | 2026-12-15 | Rewrote all lab steps to pair each instruction with its exact commands; removed execution buttons and progress, leaving a pure manual guide |
 | 1.9.9 | 2026-12-14 | All labs now start unconfigured with guided step-by-step commands, single-step execution, reset, and progress display |
 | 1.9.8 | 2026-12-08 | Added four built-in labs: Telnet, SSH, basic ACL, and advanced ACL, with scenario loading and behavior probes |
 | 1.9.7 | 2026-12-08 | PC telnet/ssh clients + device VTY login with ACL enforcement; fixed ACL source matching and VTY ACL command ambiguity |

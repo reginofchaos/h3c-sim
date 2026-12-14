@@ -152,13 +152,16 @@ function run() {
   /* ---------------- 三、四个实验场景端到端 ---------------- */
   console.log('\n=== 三、实验场景端到端连通性 ===');
 
-  function applyScenarioSteps() {
-    // v1.9.9 起场景不再自动预配置；回归中模拟学员按实验说明逐步执行全部配置命令
-    const total = doc.querySelectorAll('#scn-info .scn-mini[data-scn-act="run"]').length;
-    for (let i = 0; i < total; i++) {
-      const stepBtn = doc.querySelector('#scn-info .scn-mini[data-scn-act="run"][data-i="' + i + '"]');
-      if (stepBtn) stepBtn.dispatchEvent(new window.MouseEvent('click', { bubbles: true }));
-    }
+  function applyScenarioSteps(idx) {
+    // v1.9.10 起实验说明不再提供执行按钮；回归中模拟学员在设备终端手动执行配置命令
+    const spec = H.UI && H.UI.SCENARIOS && H.UI.SCENARIOS[idx];
+    if (!spec) return;
+    (spec.config || []).forEach(function (g) {
+      const d = devByName(g.dev);
+      if (!d) return;
+      const sess = S.getSession(d.id);
+      (g.cmds || []).forEach(function (cmd) { E.exec(d, sess, cmd); });
+    });
     Sim.invalidate();
   }
   function loadScenarioByUI(idx, configured) {
@@ -170,7 +173,7 @@ function run() {
     const item = doc.querySelector('.scn-item[data-i="' + idx + '"]');
     if (!item) return false;
     item.dispatchEvent(new window.MouseEvent('click', { bubbles: true }));
-    if (configured !== false) applyScenarioSteps();
+    if (configured !== false) applyScenarioSteps(idx);
     Sim.invalidate();
     return true;
   }
@@ -1122,7 +1125,7 @@ function run() {
   console.log('\n=== 六、关于面板与版本管理 ===');
   const AB = (window.H3C && window.H3C.ABOUT) || {};
   ok(AB && typeof AB === 'object', 'H.ABOUT 已挂载到 window.H3C');
-  ok(AB.version === '1.9.9', '当前版本号为 1.9.9', 'got ' + AB.version);
+  ok(AB.version === '1.9.10', '当前版本号为 1.9.10', 'got ' + AB.version);
   ok(AB.contact === 'zyztonorrow@qq.com', '联系方式为 zyztonorrow@qq.com');
   ok(/github\.com/.test(AB.github || ''), '包含 GitHub 仓库地址');
   ok(Array.isArray(AB.changelog) && AB.changelog.length >= 5, '更新日志含 >=5 个版本（1.0.0 起）');

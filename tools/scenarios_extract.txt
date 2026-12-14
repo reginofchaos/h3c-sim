@@ -1,0 +1,238 @@
+=== undefined VLAN 划分与 trunk 实验 ===
+DEV SW1(S5130-28S-EI), SW2(S5130-28S-EI), PC1(PC), PC2(PC)
+LINKS [["SW1","GE1/0/1","SW2","GE1/0/1"],["PC1","GE0/1","SW1","GE1/0/2"],["PC2","GE0/1","SW2","GE1/0/2"]]
+STEPS 8
+  1. 观察拓扑：SW1 与 SW2 通过 GE1/0/1 互联，PC1、PC2 分别接入各自的 GE1/0/2
+  2. 在 SW1、SW2 上创建 VLAN 10
+  3. 把连接 PC 的 GE1/0/2 配置为 access 并加入 VLAN 10
+  4. 把交换机互联口 GE1/0/1 配置为 trunk，允许所有 VLAN 通过
+  5. 进阶一：端口视图下可直接敲 interface GE1/0/2 跳到另一个端口，不必先 quit 回系统视图（VLAN 接口同理）
+  6. 进阶二：端口较多时用 int range GE1/0/3 to GE1/0/10 批量配置，提示符变为 [SW1-if-range]，此时 port access vlan 10 一次对 8 个端口生效
+  7. 在 PC1 上执行 ping 192.168.10.20 验证连通性
+  8. 用 display vlan、display interface 查看配置与端口状态
+CONFIG 4
+  [PC1] ["set ip 192.168.10.10 255.255.255.0"]
+  [PC2] ["set ip 192.168.10.20 255.255.255.0"]
+  [SW1] ["sysname SW1","system-view","vlan 10","port GigabitEthernet1/0/2","quit","interface GigabitEthernet1/0/2","port link-type access","port access vlan 10","quit","interface GigabitEthernet1/0/1","port link-type trunk","port trunk permit vlan all","return"]
+  [SW2] ["sysname SW2","system-view","vlan 10","port GigabitEthernet1/0/2","quit","interface GigabitEthernet1/0/2","port link-type access","port access vlan 10","quit","interface GigabitEthernet1/0/1","port link-type trunk","port trunk permit vlan all","return"]
+=== 1 STP 环路与端口阻塞实验 ===
+DEV SW1(S5130-28S-EI), SW2(S5130-28S-EI), SW3(S5130-28S-EI), PC1(PC), PC2(PC)
+LINKS [["SW1","GE1/0/1","SW2","GE1/0/1"],["SW1","GE1/0/2","SW3","GE1/0/1"],["SW2","GE1/0/2","SW3","GE1/0/2"],["PC1","GE0/1","SW2","GE1/0/3"],["PC2","GE0/1","SW3","GE1/0/3"]]
+STEPS 8
+  1. 观察拓扑：SW1、SW2、SW3 两两互联形成三角形物理环路，PC1 接在 SW2 上，PC2 接在 SW3 上
+  2. 在三台交换机上创建 VLAN 10；把交换机互联口配成 trunk 并允许所有 VLAN 通过，把接 PC 的口配成 access 加入 VLAN 10
+  3. 确认 STP 默认已开启（stp mode mstp），用 display stp 与 display stp brief 查看根桥与各端口角色
+  4. 把 SW1 的优先级设为 4096（stp priority 4096）、SW2 设为 8192，让 SW1 成为根桥
+  5. 用 display stp brief 找出被阻塞的端口：SW3 连接 SW2 的 GE1/0/2 应为 ALTE / DISCARDING（拓扑上指示灯为橙色）
+  6. 在 PC1 上 ping 192.168.10.20——环路已被 STP 剪断，流量只能走 SW2 → SW1 → SW3 这条无环路径
+  7. 改优先级观察迁移：在 SW3 上执行 stp root primary，再次 display stp brief，阻塞端口应转移到 SW2 的 GE1/0/1
+  8. 恢复配置后 shutdown SW1 的 GE1/0/2，观察原本阻塞的 SW3 GE1/0/2 自动转为转发，PC1 与 PC2 仍然互通
+CONFIG 5
+  [PC1] ["set ip 192.168.10.10 255.255.255.0"]
+  [PC2] ["set ip 192.168.10.20 255.255.255.0"]
+  [SW1] ["sysname SW1","system-view","vlan 10","quit","stp mode mstp","stp priority 4096","interface GigabitEthernet1/0/1","port link-type trunk","port trunk permit vlan all","quit","interface GigabitEthernet1/0/2","port link-type trunk","port trunk permit vlan all","return"]
+  [SW2] ["sysname SW2","system-view","vlan 10","quit","stp mode mstp","stp priority 8192","interface GigabitEthernet1/0/1","port link-type trunk","port trunk permit vlan all","quit","interface GigabitEthernet1/0/2","port link-type trunk","port trunk permit vlan all","quit","interface GigabitEthernet1/0/3","port link-type access","port access vlan 10","return"]
+  [SW3] ["sysname SW3","system-view","vlan 10","quit","stp mode mstp","interface GigabitEthernet1/0/1","port link-type trunk","port trunk permit vlan all","quit","interface GigabitEthernet1/0/2","port link-type trunk","port trunk permit vlan all","quit","interface GigabitEthernet1/0/3","port link-type access","port access vlan 10","return"]
+=== 2 VLAN 跨网段访问（三层交换）实验 ===
+DEV CORE(S5560X-54C-EI), PC1(PC), PC2(PC), PC3(PC)
+LINKS [["PC1","GE0/1","CORE","GE1/0/1"],["PC2","GE0/1","CORE","GE1/0/2"],["PC3","GE0/1","CORE","GE1/0/3"]]
+STEPS 8
+  1. 观察拓扑：PC1 属于 VLAN 10，PC2 与 PC3 同属 VLAN 20，三台 PC 都直接接入三层交换机 CORE
+  2. 在 CORE 上创建 VLAN 10 与 VLAN 20，并把 GE1/0/1 划入 VLAN 10，GE1/0/2、GE1/0/3 划入 VLAN 20（access 口）
+  3. 创建 interface Vlan-interface 10，配置网关地址 192.168.10.1/24
+  4. 创建 interface Vlan-interface 20，配置网关地址 192.168.20.1/24
+  5. 把 PC1 的网关指向 192.168.10.1，PC2 与 PC3 的网关指向 192.168.20.1
+  6. 在 PC1 上 ping 192.168.20.10（跨网段），并用 tracert 观察第一跳是谁
+  7. 对照实验：在 PC2 上 ping 192.168.20.20（同一 VLAN，应在二层直达、不经网关）
+  8. 用 display ip interface brief 查看 VLANIF 是否 up，用 display arp 查看两侧学到的表项
+CONFIG 4
+  [PC1] ["set ip 192.168.10.10 255.255.255.0 192.168.10.1"]
+  [PC2] ["set ip 192.168.20.10 255.255.255.0 192.168.20.1"]
+  [PC3] ["set ip 192.168.20.20 255.255.255.0 192.168.20.1"]
+  [CORE] ["sysname CORE","system-view","vlan 10","port GigabitEthernet1/0/1","quit","vlan 20","port GigabitEthernet1/0/2","port GigabitEthernet1/0/3","quit","interface GigabitEthernet1/0/1","port link-type access","port access vlan 10","quit","interface GigabitEthernet1/0/2","port link-type access","port access vlan 20","quit","interface GigabitEthernet1/0/3","port link-type access","port access vlan 20","quit","interface Vlan-interface 10","ip address 192.168.10.1 255.255.255.0","quit","interface Vlan-interface 20","ip address 192.168.20.1 255.255.255.0","return"]
+=== 3 VLAN 跨交换机跨网段访问实验 ===
+DEV CORE(S5560X-54C-EI), ACC1(S5110-52P), ACC2(S5110-52P), PC1(PC), PC2(PC), PC3(PC)
+LINKS [["PC1","GE0/1","ACC1","GE1/0/1"],["PC2","GE0/1","ACC2","GE1/0/1"],["PC3","GE0/1","ACC2","GE1/0/2"],["ACC1","GE1/0/24","CORE","GE1/0/1"],["ACC2","GE1/0/24","CORE","GE1/0/2"]]
+STEPS 8
+  1. 观察拓扑：CORE 为三层核心，下挂 ACC1、ACC2 两台二层接入交换机；PC1 属 VLAN 10，PC2 属 VLAN 20，PC3 属 VLAN 10
+  2. 在 ACC1、ACC2 上创建 VLAN 10 与 VLAN 20，把接 PC 的口配成 access 并划入对应 VLAN
+  3. 把 ACC1、ACC2 的上行口 GE1/0/24 与 CORE 的 GE1/0/1、GE1/0/2 全部配成 trunk 并允许所有 VLAN 通过
+  4. 在 CORE 上创建 Vlan-interface 10（192.168.10.1/24）与 Vlan-interface 20（192.168.20.1/24）作为两个网段的网关
+  5. 把 PC1、PC3 的网关指向 192.168.10.1，PC2 的网关指向 192.168.20.1
+  6. 在 PC1 上 ping 192.168.20.10（跨交换机 + 跨网段），并用 tracert 观察首跳是不是网关 192.168.10.1
+  7. 对照实验：在 PC1 上 ping 192.168.10.20（同 VLAN 但接在另一台接入交换机上），tracert 应只有一跳、不经网关
+  8. 用 display vlan brief、display ip interface brief、display arp 核对 VLAN 成员、VLANIF 状态与学到的表项
+CONFIG 6
+  [PC1] ["set ip 192.168.10.10 255.255.255.0 192.168.10.1"]
+  [PC2] ["set ip 192.168.20.10 255.255.255.0 192.168.20.1"]
+  [PC3] ["set ip 192.168.10.20 255.255.255.0 192.168.10.1"]
+  [ACC1] ["sysname ACC1","system-view","vlan 10","quit","vlan 20","quit","interface GigabitEthernet1/0/1","port link-type access","port access vlan 10","quit","interface GigabitEthernet1/0/24","port link-type trunk","port trunk permit vlan all","return"]
+  [ACC2] ["sysname ACC2","system-view","vlan 10","quit","vlan 20","quit","interface GigabitEthernet1/0/1","port link-type access","port access vlan 20","quit","interface GigabitEthernet1/0/2","port link-type access","port access vlan 10","quit","interface GigabitEthernet1/0/24","port link-type trunk","port trunk permit vlan all","return"]
+  [CORE] ["sysname CORE","system-view","vlan 10","quit","vlan 20","quit","interface GigabitEthernet1/0/1","port link-type trunk","port trunk permit vlan all","quit","interface GigabitEthernet1/0/2","port link-type trunk","port trunk permit vlan all","quit","interface Vlan-interface 10","ip address 192.168.10.1 255.255.255.0","quit","interface Vlan-interface 20","ip address 192.168.20.1 255.255.255.0","return"]
+=== undefined 静态路由互连实验 ===
+DEV R1(MSR36-20), R2(MSR36-20), PC1(PC), PC2(PC)
+LINKS [["R1","GE0/0","PC1","GE0/1"],["R2","GE0/0","PC2","GE0/1"],["R1","GE0/1","R2","GE0/1"]]
+STEPS 6
+  1. 为 R1 的 GE0/0（10.1.1.1）与 GE0/1（12.1.1.1）配置 IP 地址
+  2. 为 R2 的 GE0/0（10.2.2.1）与 GE0/1（12.1.1.2）配置 IP 地址
+  3. 在 R1 上配置到 10.2.2.0/24 的静态路由，下一跳 12.1.1.2
+  4. 在 R2 上配置到 10.1.1.0/24 的静态路由，下一跳 12.1.1.1
+  5. 用 display ip routing-table 查看路由表是否出现 Static 条目
+  6. 在 PC1 上执行 ping 10.2.2.10 验证跨网段连通
+CONFIG 4
+  [PC1] ["set ip 10.1.1.10 255.255.255.0 10.1.1.1"]
+  [PC2] ["set ip 10.2.2.10 255.255.255.0 10.2.2.1"]
+  [R1] ["sysname R1","system-view","interface GE0/0","ip address 10.1.1.1 255.255.255.0","quit","interface GE0/1","ip address 12.1.1.1 255.255.255.0","quit","ip route-static 10.2.2.0 24 12.1.1.2","return"]
+  [R2] ["sysname R2","system-view","interface GE0/0","ip address 10.2.2.1 255.255.255.0","quit","interface GE0/1","ip address 12.1.1.2 255.255.255.0","quit","ip route-static 10.1.1.0 24 12.1.1.1","return"]
+=== undefined OSPF 动态路由实验 ===
+DEV R1(MSR36-20), R2(MSR36-20), R3(MSR36-20), PC1(PC)
+LINKS [["R1","GE0/1","R2","GE0/1"],["R2","GE0/2","R3","GE0/2"],["R1","GE0/2","R3","GE0/1"],["R1","GE0/0","PC1","GE0/1"]]
+STEPS 6
+  1. 为 R1、R2、R3 的各接口配置 IP 地址
+  2. 在每台路由器上启用 OSPF 进程 1 并配置唯一的 router-id
+  3. 进入 area 0，把各自的直连网段 network 宣告进 OSPF
+  4. 用 display ospf peer 查看邻居状态
+  5. 用 display ip routing-table 查看学习到的 OSPF 路由
+  6. 在 PC1 上 ping 各路由器的非直连接口地址
+CONFIG 4
+  [PC1] ["set ip 192.168.1.10 255.255.255.0 192.168.1.1"]
+  [R1] ["sysname R1","system-view","interface GE0/0","ip address 192.168.1.1 255.255.255.0","quit","interface GE0/1","ip address 10.0.12.1 255.255.255.0","quit","interface GE0/2","ip address 10.0.13.1 255.255.255.0","quit","ospf 1","router-id 1.1.1.1","area 0","network 192.168.1.0 0.0.0.255","network 10.0.12.0 0.0.0.255","network 10.0.13.0 0.0.0.255","return"]
+  [R2] ["sysname R2","system-view","interface GE0/1","ip address 10.0.12.2 255.255.255.0","quit","interface GE0/2","ip address 10.0.23.2 255.255.255.0","quit","ospf 1","router-id 2.2.2.2","area 0","network 10.0.12.0 0.0.0.255","network 10.0.23.0 0.0.0.255","return"]
+  [R3] ["sysname R3","system-view","interface GE0/1","ip address 10.0.13.3 255.255.255.0","quit","interface GE0/2","ip address 10.0.23.3 255.255.255.0","quit","ospf 1","router-id 3.3.3.3","area 0","network 10.0.13.0 0.0.0.255","network 10.0.23.0 0.0.0.255","return"]
+=== undefined RSTP 冗余与阻塞实验 ===
+DEV CORE(S5560X-54C-EI), ACC(S5130-28S-EI), PC1(PC), PC2(PC)
+LINKS [["CORE","GE1/0/1","ACC","GE1/0/1"],["CORE","GE1/0/2","ACC","GE1/0/2"],["PC1","GE0/1","ACC","GE1/0/3"],["PC2","GE0/1","ACC","GE1/0/4"]]
+STEPS 6
+  1. 观察拓扑：CORE 与 ACC 之间有两条链路，形成物理环路
+  2. 在 CORE 与 ACC 上启用 RSTP（stp mode rstp）
+  3. 将 CORE 配置为根桥（stp root primary）
+  4. 用 display stp brief 查看各端口的角色与状态
+  5. 在拓扑上找到被阻塞的端口（指示灯为橙色）
+  6. 手动 shutdown 一条主用链路，观察备份链路自动切换为转发
+CONFIG 4
+  [CORE] ["sysname CORE","system-view","stp mode rstp","stp root primary","return"]
+  [ACC] ["sysname ACC","system-view","stp mode rstp","return"]
+  [PC1] ["set ip 172.16.0.10 255.255.255.0"]
+  [PC2] ["set ip 172.16.0.20 255.255.255.0"]
+=== undefined 广域网 PPP/HDLC 接入实验 ===
+DEV R1(MSR36-20), R2(MSR36-20), PC1(PC), PC2(PC)
+LINKS [["R1","Serial1/0","R2","Serial1/0"],["R1","GE0/0","PC1","GE0/1"],["R2","GE0/0","PC2","GE0/1"]]
+STEPS 6
+  1. 为 R1、R2 的 Serial1/0 配置链路封装 PPP 与互联 IP（12.1.1.0/30）
+  2. 配置双方 Loop 互证：R1 上 local-user R2 + 密码 h3c，R2 上 local-user R1 + 密码 h3c
+  3. 双方 Serial 口均配置 ppp authentication-mode chap，并各自用 ppp chap user/password 向对端发送凭据
+  4. 为两侧局域网 GE0/0 配置 IP，并互指静态路由经 12.1.1.x
+  5. 用 display interface Serial1/0 查看 Line protocol state 是否为 UP
+  6. 在 PC1 上 ping 10.2.2.10 验证跨广域网互通
+CONFIG 4
+  [PC1] ["set ip 10.1.1.10 255.255.255.0 10.1.1.1"]
+  [PC2] ["set ip 10.2.2.10 255.255.255.0 10.2.2.1"]
+  [R1] ["sysname R1","system-view","local-user R2 class manage","password simple h3c","quit","interface Serial1/0","link-protocol ppp","ppp authentication-mode chap","ppp chap user R1","ppp chap password h3c","ip address 12.1.1.1 255.255.255.252","quit","interface GE0/0","ip address 10.1.1.1 255.255.255.0","quit","ip route-static 10.2.2.0 24 12.1.1.2","return"]
+  [R2] ["sysname R2","system-view","local-user R1 class manage","password simple h3c","quit","interface Serial1/0","link-protocol ppp","ppp authentication-mode chap","ppp chap user R2","ppp chap password h3c","ip address 12.1.1.2 255.255.255.252","quit","interface GE0/0","ip address 10.2.2.1 255.255.255.0","quit","ip route-static 10.1.1.0 24 12.1.1.1","return"]
+=== undefined NAT 地址转换（Easy-IP）实验 ===
+DEV R1(MSR36-20), R2(MSR36-20), PC1(PC), PC2(PC)
+LINKS [["R1","GE0/0","PC1","GE0/1"],["R1","GE0/1","R2","GE0/1"],["R2","GE0/0","PC2","GE0/1"]]
+STEPS 6
+  1. 为 R1 内网口 GE0/0（192.168.1.1/24）和外网口 GE0/1（200.1.1.1/30）配置 IP
+  2. 创建基本 ACL 2000，允许源 192.168.1.0/24
+  3. 在 R1 外网口 GE0/1 下配置 nat outbound 2000（Easy-IP）
+  4. 为 R1 配置到外网 200.2.2.0/24 的静态路由经 200.1.1.2
+  5. 注意 R2 不配置任何到私网 192.168.1.0/24 的路由（外网不可知私网）
+  6. 在 PC1 上执行 ping 200.2.2.10，再用 display nat session 查看转换表
+CONFIG 4
+  [PC1] ["set ip 192.168.1.10 255.255.255.0 192.168.1.1"]
+  [PC2] ["set ip 200.2.2.10 255.255.255.0 200.2.2.1"]
+  [R1] ["sysname R1","system-view","acl basic 2000","rule permit source 192.168.1.0 0.0.0.255","quit","interface GE0/0","ip address 192.168.1.1 255.255.255.0","quit","interface GE0/1","ip address 200.1.1.1 255.255.255.252","nat outbound 2000","quit","ip route-static 200.2.2.0 24 200.1.1.2","return"]
+  [R2] ["sysname R2","system-view","interface GE0/1","ip address 200.1.1.2 255.255.255.252","quit","interface GE0/0","ip address 200.2.2.1 255.255.255.0","quit","return"]
+=== undefined IS-IS 路由 + Route-Policy 实验 ===
+DEV R1(MSR36-20), R2(MSR36-20), PC1(PC), PC2(PC)
+LINKS [["R1","GE0/0","PC1","GE0/1"],["R1","GE0/1","R2","GE0/1"],["R2","GE0/0","PC2","GE0/1"]]
+STEPS 6
+  1. 为 R1、R2 互联口 GE0/1 配置 IP（12.1.1.0/30），并在相关接口执行 isis enable 1
+  2. 在 R1、R2 上创建 IS-IS 进程 1，配置 is-level 与 network-entity
+  3. 在 R1 上创建两条静态路由 172.16.1.0/24 与 172.16.2.0/24 模拟外部网络
+  4. 创建地址前缀列表 LOOP 匹配 172.16.1.0/24，并创建 Route-Policy RP1：node 10 deny 匹配 LOOP，node 20 permit 并 apply cost 20
+  5. 在 R1 的 IS-IS 下用 import-route static route-policy RP1 引入静态路由
+  6. 用 display isis peer 查看邻接、display ip routing-table / display route-policy 观察结果
+CONFIG 4
+  [PC1] ["set ip 192.168.1.10 255.255.255.0 192.168.1.1"]
+  [PC2] ["set ip 192.168.2.10 255.255.255.0 192.168.2.1"]
+  [R1] ["sysname R1","system-view","interface GE0/0","ip address 192.168.1.1 255.255.255.0","isis enable 1","quit","interface GE0/1","ip address 12.1.1.1 255.255.255.252","isis enable 1","quit","isis 1","is-level level-1-2","network-entity 49.0001.0000.0000.0001.00","import-route static route-policy RP1","quit","ip ip-prefix LOOP index 10 permit 172.16.1.0 24","route-policy RP1 deny node 10","if-match ip-prefix LOOP","quit","route-policy RP1 permit node 20","apply cost 20","quit","ip route-static 172.16.1.0 24 12.1.1.2","ip route-static 172.16.2.0 24 12.1.1.2","return"]
+  [R2] ["sysname R2","system-view","interface GE0/0","ip address 192.168.2.1 255.255.255.0","isis enable 1","quit","interface GE0/1","ip address 12.1.1.2 255.255.255.252","isis enable 1","quit","isis 1","is-level level-1-2","network-entity 49.0001.0000.0000.0002.00","quit","return"]
+=== undefined VRRP 网关冗余实验 ===
+DEV SW(S5130-28S-EI), R1(MSR36-20), R2(MSR36-20), PC1(PC)
+LINKS [["PC1","GE0/1","SW","GE1/0/1"],["R1","GE0/0","SW","GE1/0/2"],["R2","GE0/0","SW","GE1/0/3"],["R1","GE0/1","R2","GE0/1"]]
+STEPS 5
+  1. 在 R1、R2 连接交换机的 GE0/0 上配置同网段 IP（192.168.1.0/24）
+  2. 在两台路由器 GE0/0 上配置 vrrp vrid 1 virtual-ip 192.168.1.254，并将 R1 优先级调为 120（高于 R2 的 100）
+  3. 把 PC1 的默认网关设为虚拟 IP 192.168.1.254
+  4. 用 display vrrp 查看主备状态，并用 PC1 ping 192.168.1.254 验证虚拟网关可达
+  5. 在 R1 的 GE0/0 执行 shutdown 模拟主用故障，再次 display vrrp 与 ping，观察 Backup（R2）接管
+CONFIG 3
+  [PC1] ["set ip 192.168.1.10 255.255.255.0 192.168.1.254"]
+  [R1] ["sysname R1","system-view","interface GE0/0","ip address 192.168.1.1 255.255.255.0","vrrp vrid 1 virtual-ip 192.168.1.254","vrrp vrid 1 priority 120","quit","interface GE0/1","ip address 12.1.1.1 255.255.255.252","quit","return"]
+  [R2] ["sysname R2","system-view","interface GE0/0","ip address 192.168.1.2 255.255.255.0","vrrp vrid 1 virtual-ip 192.168.1.254","vrrp vrid 1 priority 100","quit","interface GE0/1","ip address 12.1.1.2 255.255.255.252","quit","return"]
+=== 11 IPv6 双栈端到端转发实验 ===
+DEV PC1(PC), R1(MSR36-20), R2(MSR36-20), PC2(PC)
+LINKS [["PC1","GE0/1","R1","GE0/0"],["R1","GE0/1","R2","GE0/1"],["R2","GE0/0","PC2","GE0/1"]]
+STEPS 5
+  1. 为 R1、R2 互联口 GE0/1 配置 IPv4（10.0.12.0/24）与 IPv6（2001:db8:12::/64）地址
+  2. 为 R1 GE0/0、R2 GE0/0 配置各自局域网 IPv4/IPv6 地址，并将 PC 网关指向路由器对应地址
+  3. 在两台路由器上互指 IPv4 静态路由与 IPv6 静态路由（下一跳指向对端互联口地址）
+  4. 用 display ipv6 routing-table 查看 IPv6 路由，确认出现 Static 条目
+  5. 在 PC1 上分别执行 ping 192.168.2.20 与 ping6 2001:db8:2::20，验证双栈互通
+CONFIG 4
+  [PC1] ["set ip 192.168.1.10 255.255.255.0 192.168.1.1","set ipv6 2001:db8:1::10/64 2001:db8:1::1"]
+  [PC2] ["set ip 192.168.2.20 255.255.255.0 192.168.2.1","set ipv6 2001:db8:2::20/64 2001:db8:2::1"]
+  [R1] ["sysname R1","system-view","ipv6","interface GE0/0","ip address 192.168.1.1 255.255.255.0","ipv6 address 2001:db8:1::1/64","quit","interface GE0/1","ip address 10.0.12.1 255.255.255.0","ipv6 address 2001:db8:12::1/64","quit","ip route-static 192.168.2.0 24 10.0.12.2","ipv6 route-static 2001:db8:2:: 64 2001:db8:12::2","return"]
+  [R2] ["sysname R2","system-view","ipv6","interface GE0/1","ip address 10.0.12.2 255.255.255.0","ipv6 address 2001:db8:12::2/64","quit","interface GE0/0","ip address 192.168.2.1 255.255.255.0","ipv6 address 2001:db8:2::1/64","quit","ip route-static 192.168.1.0 24 10.0.12.1","ipv6 route-static 2001:db8:1:: 64 2001:db8:12::1","return"]
+=== 12 Telnet 远程登录实验 ===
+DEV PC1(PC), R1(MSR36-20)
+LINKS [["PC1","GE0/1","R1","GE0/0"]]
+STEPS 5
+  1. 在 PC1 终端执行 telnet 192.168.1.1，观察 Trying 与 Connected 提示
+  2. 在 Password 提示处输入 123456，进入 R1 的用户视图
+  3. 在远端会话中执行 display current-configuration | include telnet 查看服务配置
+  4. 在 R1 上执行 display users 查看当前 VTY 登录会话
+  5. 执行 quit 断开远程连接，返回 PC1 本地命令行
+CONFIG 2
+  [PC1] ["set ip 192.168.1.10 255.255.255.0 192.168.1.1"]
+  [R1] ["sysname R1","system-view","interface GE0/0","ip address 192.168.1.1 255.255.255.0","quit","telnet server enable","user-interface vty 0 4","authentication-mode password","set authentication password simple 123456","protocol inbound telnet","quit","return"]
+=== 13 SSH 安全登录实验 ===
+DEV PC1(PC), R1(MSR36-20)
+LINKS [["PC1","GE0/1","R1","GE0/0"]]
+STEPS 5
+  1. 在 R1 上执行 display ssh server status 检查 SSH 服务已开启
+  2. 在 PC1 终端执行 ssh admin@192.168.1.1，观察 SSH 连接提示
+  3. 在 Password 提示处输入 123456，进入 R1 的用户视图
+  4. 在 R1 上执行 display ssh server session 查看 SSH 会话
+  5. 执行 quit 断开 SSH 连接，返回 PC1 本地命令行
+CONFIG 2
+  [PC1] ["set ip 192.168.1.10 255.255.255.0 192.168.1.1"]
+  [R1] ["sysname R1","system-view","interface GE0/0","ip address 192.168.1.1 255.255.255.0","quit","public-key local create rsa","ssh server enable","user-interface vty 0 4","authentication-mode password","set authentication password simple 123456","protocol inbound ssh","quit","return"]
+=== 14 基本 ACL 限制 VTY 登录实验 ===
+DEV PC1(PC), R1(MSR36-20), PC2(PC)
+LINKS [["PC1","GE0/1","R1","GE0/0"],["PC2","GE0/1","R1","GE0/1"]]
+STEPS 5
+  1. 在 R1 上执行 display acl 2000 检查规则，确认仅允许源地址 192.168.1.10
+  2. 在 PC1 上执行 telnet 192.168.1.1，输入密码 123456，验证可以登录
+  3. 断开 PC1 连接后切换到 PC2，执行 telnet 192.168.1.1
+  4. 观察 PC2 登录被 ACL 拒绝，无法进入认证阶段
+  5. 在 R1 的 VTY 视图下执行 undo acl 2000 inbound，再测试 PC2 可正常登录
+CONFIG 3
+  [PC1] ["set ip 192.168.1.10 255.255.255.0 192.168.1.1"]
+  [PC2] ["set ip 192.168.2.20 255.255.255.0 192.168.2.1"]
+  [R1] ["sysname R1","system-view","interface GE0/0","ip address 192.168.1.1 255.255.255.0","quit","interface GE0/1","ip address 192.168.2.1 255.255.255.0","quit","telnet server enable","acl basic 2000","rule 5 permit source 192.168.1.10 0","rule 10 deny source any","quit","user-interface vty 0 4","authentication-mode password","set authentication password simple 123456","protocol inbound telnet","acl 2000 inbound","quit","return"]
+=== 15 高级 ACL 业务流量过滤实验 ===
+DEV PC1(PC), R1(MSR36-20), PC2(PC)
+LINKS [["PC1","GE0/1","R1","GE0/0"],["PC2","GE0/1","R1","GE0/1"]]
+STEPS 5
+  1. 在 R1 上执行 display acl 3000，确认拒绝 PC1 到 192.168.1.1 的 TCP 23 端口流量，并允许其他 IP 报文
+  2. 在 PC1 上执行 telnet 192.168.1.1，观察连接被 ACL 拒绝
+  3. 在 PC1 上执行 ping 192.168.1.1，验证其他 IP 流量仍被 permit ip 放行
+  4. 切换到 PC2 执行 telnet 192.168.1.1，输入密码 123456，验证其他源地址不受影响
+  5. 在 R1 的 GE0/0 接口视图下执行 undo packet-filter 3000 inbound，再测试 PC1 可正常 telnet 登录
+CONFIG 3
+  [PC1] ["set ip 192.168.1.10 255.255.255.0 192.168.1.1"]
+  [PC2] ["set ip 192.168.2.20 255.255.255.0 192.168.2.1"]
+  [R1] ["sysname R1","system-view","interface GE0/0","ip address 192.168.1.1 255.255.255.0","quit","interface GE0/1","ip address 192.168.2.1 255.255.255.0","quit","telnet server enable","user-interface vty 0 4","authentication-mode password","set authentication password simple 123456","protocol inbound telnet","quit","acl advanced 3000","rule 5 deny tcp source 192.168.1.10 0 destination 192.168.1.1 0 destination-port eq 23","rule 10 permit ip","quit","interface GE0/0","packet-filter 3000 inbound","quit","return"]

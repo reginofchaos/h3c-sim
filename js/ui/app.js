@@ -43,17 +43,6 @@
     var sess = S.getSession(dev.id);
     cmds.forEach(function (c) { E.exec(dev, sess, c); });
   }
-  /* 实验场景默认不预配置：spec.config 只作为“参考配置步骤”。
-     下面把每个场景的 config 展平成有序步骤，供实验说明区逐步执行。 */
-  var scnCurrentIdx = -1;
-  var scnDone = [];
-  function scenarioSteps(spec) {
-    var steps = [];
-    (spec && spec.config || []).forEach(function (g) {
-      (g.cmds || []).forEach(function (cmd) { steps.push({ dev: g.dev, cmd: cmd }); });
-    });
-    return steps;
-  }
   function toast(msg) { /* 拓扑已自带 toast，这里简单用 stage 内的提示 */
     var t = document.createElement('div');
     t.textContent = msg;
@@ -329,805 +318,3365 @@
 
   /* ============ 实验场景 ============ */
   var SCENARIOS = [
-    {
-      name: 'VLAN 划分与 trunk 实验',
-      devices: [
-        { model: 'S5130-28S-EI', name: 'SW1', x: 80, y: 70 },
-        { model: 'S5130-28S-EI', name: 'SW2', x: 460, y: 70 },
-        { model: 'PC', name: 'PC1', x: 80, y: 300 },
-        { model: 'PC', name: 'PC2', x: 460, y: 300 }
+  {
+    "name": "VLAN 划分与 trunk 实验",
+    "devices": [
+      {
+        "model": "S5130-28S-EI",
+        "name": "SW1",
+        "x": 80,
+        "y": 70
+      },
+      {
+        "model": "S5130-28S-EI",
+        "name": "SW2",
+        "x": 460,
+        "y": 70
+      },
+      {
+        "model": "PC",
+        "name": "PC1",
+        "x": 80,
+        "y": 300
+      },
+      {
+        "model": "PC",
+        "name": "PC2",
+        "x": 460,
+        "y": 300
+      }
+    ],
+    "links": [
+      [
+        "SW1",
+        "GE1/0/1",
+        "SW2",
+        "GE1/0/1"
       ],
-      links: [
-        ['SW1', 'GE1/0/1', 'SW2', 'GE1/0/1'],
-        ['PC1', 'GE0/1', 'SW1', 'GE1/0/2'],
-        ['PC2', 'GE0/1', 'SW2', 'GE1/0/2']
+      [
+        "PC1",
+        "GE0/1",
+        "SW1",
+        "GE1/0/2"
       ],
-      config: [
-        { dev: 'PC1', cmds: ['set ip 192.168.10.10 255.255.255.0'] },
-        { dev: 'PC2', cmds: ['set ip 192.168.10.20 255.255.255.0'] },
-        { dev: 'SW1', cmds: ['sysname SW1', 'system-view', 'vlan 10', 'port GigabitEthernet1/0/2', 'quit', 'interface GigabitEthernet1/0/2', 'port link-type access', 'port access vlan 10', 'quit', 'interface GigabitEthernet1/0/1', 'port link-type trunk', 'port trunk permit vlan all', 'return'] },
-        { dev: 'SW2', cmds: ['sysname SW2', 'system-view', 'vlan 10', 'port GigabitEthernet1/0/2', 'quit', 'interface GigabitEthernet1/0/2', 'port link-type access', 'port access vlan 10', 'quit', 'interface GigabitEthernet1/0/1', 'port link-type trunk', 'port trunk permit vlan all', 'return'] }
-      ],
-      goal: [
-        '理解 VLAN 的作用：隔离广播域、按业务划分二层网络',
-        '掌握 access 端口与 trunk 端口的区别与配置方法',
-        '验证同一 VLAN 跨两台交换机能够互通'
-      ],
-      steps: [
-        '观察拓扑：SW1 与 SW2 通过 GE1/0/1 互联，PC1、PC2 分别接入各自的 GE1/0/2',
-        '在 SW1、SW2 上创建 VLAN 10',
-        '把连接 PC 的 GE1/0/2 配置为 access 并加入 VLAN 10',
-        '把交换机互联口 GE1/0/1 配置为 trunk，允许所有 VLAN 通过',
-        '进阶一：端口视图下可直接敲 interface GE1/0/2 跳到另一个端口，不必先 quit 回系统视图（VLAN 接口同理）',
-        '进阶二：端口较多时用 int range GE1/0/3 to GE1/0/10 批量配置，提示符变为 [SW1-if-range]，此时 port access vlan 10 一次对 8 个端口生效',
-        '在 PC1 上执行 ping 192.168.10.20 验证连通性',
-        '用 display vlan、display interface 查看配置与端口状态'
-      ],
-      expected: [
-        'PC1 ping PC2 成功（同一 VLAN 跨交换机互通）',
-        'display vlan 10 中 GE1/0/2 为 access 成员、GE1/0/1 为 trunk 成员',
-        '相关端口指示灯为绿色 UP',
-        '若把互联 trunk 改回 access，PC1 与 PC2 将无法互通'
+      [
+        "PC2",
+        "GE0/1",
+        "SW2",
+        "GE1/0/2"
       ]
-    },
-    {
-      id: 1,
-      name: 'STP 环路与端口阻塞实验',
-      devices: [
-        { model: 'S5130-28S-EI', name: 'SW1', x: 270, y: 60 },
-        { model: 'S5130-28S-EI', name: 'SW2', x: 90, y: 300 },
-        { model: 'S5130-28S-EI', name: 'SW3', x: 450, y: 300 },
-        { model: 'PC', name: 'PC1', x: 90, y: 520 },
-        { model: 'PC', name: 'PC2', x: 450, y: 520 }
+    ],
+    "config": [
+      {
+        "dev": "PC1",
+        "cmds": [
+          "set ip 192.168.10.10 255.255.255.0"
+        ]
+      },
+      {
+        "dev": "PC2",
+        "cmds": [
+          "set ip 192.168.10.20 255.255.255.0"
+        ]
+      },
+      {
+        "dev": "SW1",
+        "cmds": [
+          "sysname SW1",
+          "system-view",
+          "vlan 10",
+          "port GigabitEthernet1/0/2",
+          "quit",
+          "interface GigabitEthernet1/0/2",
+          "port link-type access",
+          "port access vlan 10",
+          "quit",
+          "interface GigabitEthernet1/0/1",
+          "port link-type trunk",
+          "port trunk permit vlan all",
+          "return"
+        ]
+      },
+      {
+        "dev": "SW2",
+        "cmds": [
+          "sysname SW2",
+          "system-view",
+          "vlan 10",
+          "port GigabitEthernet1/0/2",
+          "quit",
+          "interface GigabitEthernet1/0/2",
+          "port link-type access",
+          "port access vlan 10",
+          "quit",
+          "interface GigabitEthernet1/0/1",
+          "port link-type trunk",
+          "port trunk permit vlan all",
+          "return"
+        ]
+      }
+    ],
+    "goal": [
+      "理解 VLAN 的作用：隔离广播域、按业务划分二层网络",
+      "掌握 access 端口与 trunk 端口的区别与配置方法",
+      "验证同一 VLAN 跨两台交换机能够互通"
+    ],
+    "steps": [
+      {
+        "text": "观察拓扑：SW1 与 SW2 通过 GE1/0/1 互联，PC1 接 SW1 的 GE1/0/2，PC2 接 SW2 的 GE1/0/2。当前所有设备均未配置。",
+        "cmds": [],
+        "verify": "本步骤为观察或说明，无需在设备终端输入命令。"
+      },
+      {
+        "text": "在 PC1 终端配置网卡地址，作为 VLAN 10 中的 192.168.10.10。",
+        "device": "PC1",
+        "cmds": [
+          "set ip 192.168.10.10 255.255.255.0"
+        ],
+        "verify": "执行 ipconfig 核对地址。"
+      },
+      {
+        "text": "在 PC2 终端配置网卡地址，作为 VLAN 10 中的 192.168.10.20。",
+        "device": "PC2",
+        "cmds": [
+          "set ip 192.168.10.20 255.255.255.0"
+        ],
+        "verify": "执行 ipconfig 核对地址。"
+      },
+      {
+        "text": "在 SW1 上创建 VLAN 10，并把接 PC1 的 GE1/0/2 配置为 access 口加入 VLAN 10。",
+        "device": "SW1",
+        "cmds": [
+          "system-view",
+          "vlan 10",
+          "port GigabitEthernet1/0/2",
+          "quit",
+          "interface GigabitEthernet1/0/2",
+          "port link-type access",
+          "port access vlan 10",
+          "return"
+        ],
+        "verify": "执行 display vlan 查看 VLAN 10 成员。"
+      },
+      {
+        "text": "在 SW1 上把互联口 GE1/0/1 配置为 trunk，并允许所有 VLAN 通过。",
+        "device": "SW1",
+        "cmds": [
+          "system-view",
+          "interface GigabitEthernet1/0/1",
+          "port link-type trunk",
+          "port trunk permit vlan all",
+          "return"
+        ],
+        "verify": "执行 display interface GigabitEthernet1/0/1 查看 trunk 状态。"
+      },
+      {
+        "text": "在 SW2 上创建 VLAN 10，并把接 PC2 的 GE1/0/2 配置为 access 口加入 VLAN 10。",
+        "device": "SW2",
+        "cmds": [
+          "system-view",
+          "vlan 10",
+          "port GigabitEthernet1/0/2",
+          "quit",
+          "interface GigabitEthernet1/0/2",
+          "port link-type access",
+          "port access vlan 10",
+          "return"
+        ],
+        "verify": "执行 display vlan 查看 VLAN 10 成员。"
+      },
+      {
+        "text": "在 SW2 上把互联口 GE1/0/1 配置为 trunk，并允许所有 VLAN 通过。",
+        "device": "SW2",
+        "cmds": [
+          "system-view",
+          "interface GigabitEthernet1/0/1",
+          "port link-type trunk",
+          "port trunk permit vlan all",
+          "return"
+        ],
+        "verify": "执行 display interface GigabitEthernet1/0/1 查看 trunk 状态。"
+      },
+      {
+        "text": "进阶操作：在端口视图下可直接执行 interface GE1/0/2 跳到另一个端口；也可用 interface range GE1/0/3 to GE1/0/10 批量配置，提示符变为 [SW1-if-range] 后，port access vlan 10 会一次对多个端口生效。",
+        "cmds": [],
+        "verify": "本步骤为观察或说明，无需在设备终端输入命令。"
+      },
+      {
+        "text": "在 PC1 终端验证与 PC2 的连通性。",
+        "device": "PC1",
+        "cmds": [
+          "ping 192.168.10.20"
+        ],
+        "verify": "应收到 5 个回复，丢包率 0%。"
+      },
+      {
+        "text": "最后在 SW1 上核对 VLAN 成员与 trunk 端口状态。",
+        "device": "SW1",
+        "cmds": [
+          "display vlan",
+          "display interface GigabitEthernet1/0/1"
+        ],
+        "verify": "display vlan 中 VLAN 10 应包含 GE1/0/2，trunk 口允许 VLAN 10。"
+      },
+      {
+        "text": "最后在 SW2 上核对 VLAN 成员与 trunk 端口状态。",
+        "device": "SW2",
+        "cmds": [
+          "display vlan",
+          "display interface GigabitEthernet1/0/1"
+        ],
+        "verify": "display vlan 中 VLAN 10 应包含 GE1/0/2，trunk 口允许 VLAN 10。"
+      }
+    ],
+    "expected": [
+      "PC1 ping PC2 成功（同一 VLAN 跨交换机互通）",
+      "display vlan 10 中 GE1/0/2 为 access 成员、GE1/0/1 为 trunk 成员",
+      "相关端口指示灯为绿色 UP",
+      "若把互联 trunk 改回 access，PC1 与 PC2 将无法互通"
+    ]
+  },
+  {
+    "id": 1,
+    "name": "STP 环路与端口阻塞实验",
+    "devices": [
+      {
+        "model": "S5130-28S-EI",
+        "name": "SW1",
+        "x": 270,
+        "y": 60
+      },
+      {
+        "model": "S5130-28S-EI",
+        "name": "SW2",
+        "x": 90,
+        "y": 300
+      },
+      {
+        "model": "S5130-28S-EI",
+        "name": "SW3",
+        "x": 450,
+        "y": 300
+      },
+      {
+        "model": "PC",
+        "name": "PC1",
+        "x": 90,
+        "y": 520
+      },
+      {
+        "model": "PC",
+        "name": "PC2",
+        "x": 450,
+        "y": 520
+      }
+    ],
+    "links": [
+      [
+        "SW1",
+        "GE1/0/1",
+        "SW2",
+        "GE1/0/1"
       ],
-      links: [
-        ['SW1', 'GE1/0/1', 'SW2', 'GE1/0/1'],
-        ['SW1', 'GE1/0/2', 'SW3', 'GE1/0/1'],
-        ['SW2', 'GE1/0/2', 'SW3', 'GE1/0/2'],
-        ['PC1', 'GE0/1', 'SW2', 'GE1/0/3'],
-        ['PC2', 'GE0/1', 'SW3', 'GE1/0/3']
+      [
+        "SW1",
+        "GE1/0/2",
+        "SW3",
+        "GE1/0/1"
       ],
-      config: [
-        { dev: 'PC1', cmds: ['set ip 192.168.10.10 255.255.255.0'] },
-        { dev: 'PC2', cmds: ['set ip 192.168.10.20 255.255.255.0'] },
-        { dev: 'SW1', cmds: ['sysname SW1', 'system-view',
-          'vlan 10', 'quit',
-          'stp mode mstp', 'stp priority 4096',
-          'interface GigabitEthernet1/0/1', 'port link-type trunk', 'port trunk permit vlan all', 'quit',
-          'interface GigabitEthernet1/0/2', 'port link-type trunk', 'port trunk permit vlan all', 'return'] },
-        { dev: 'SW2', cmds: ['sysname SW2', 'system-view',
-          'vlan 10', 'quit',
-          'stp mode mstp', 'stp priority 8192',
-          'interface GigabitEthernet1/0/1', 'port link-type trunk', 'port trunk permit vlan all', 'quit',
-          'interface GigabitEthernet1/0/2', 'port link-type trunk', 'port trunk permit vlan all', 'quit',
-          'interface GigabitEthernet1/0/3', 'port link-type access', 'port access vlan 10', 'return'] },
-        { dev: 'SW3', cmds: ['sysname SW3', 'system-view',
-          'vlan 10', 'quit',
-          'stp mode mstp',
-          'interface GigabitEthernet1/0/1', 'port link-type trunk', 'port trunk permit vlan all', 'quit',
-          'interface GigabitEthernet1/0/2', 'port link-type trunk', 'port trunk permit vlan all', 'quit',
-          'interface GigabitEthernet1/0/3', 'port link-type access', 'port access vlan 10', 'return'] }
+      [
+        "SW2",
+        "GE1/0/2",
+        "SW3",
+        "GE1/0/2"
       ],
-      goal: [
-        '理解冗余链路为什么会形成二层环路：广播帧会在环路里无限循环，最终演变成广播风暴',
-        '掌握 STP 消除环路的思路：不是断开物理线路，而是在逻辑上阻塞（DISCARDING）一个端口，把环剪成树',
-        '掌握端口角色的选举依据：先选根桥（优先级最小者），再为每台非根桥选根端口，最后每段链路选指定端口，剩下的那个口被阻塞',
-        '体会 STP 的可控性：调整交换机优先级即可改变根桥与阻塞端口的位置'
+      [
+        "PC1",
+        "GE0/1",
+        "SW2",
+        "GE1/0/3"
       ],
-      steps: [
-        '观察拓扑：SW1、SW2、SW3 两两互联形成三角形物理环路，PC1 接在 SW2 上，PC2 接在 SW3 上',
-        '在三台交换机上创建 VLAN 10；把交换机互联口配成 trunk 并允许所有 VLAN 通过，把接 PC 的口配成 access 加入 VLAN 10',
-        '确认 STP 默认已开启（stp mode mstp），用 display stp 与 display stp brief 查看根桥与各端口角色',
-        '把 SW1 的优先级设为 4096（stp priority 4096）、SW2 设为 8192，让 SW1 成为根桥',
-        '用 display stp brief 找出被阻塞的端口：SW3 连接 SW2 的 GE1/0/2 应为 ALTE / DISCARDING（拓扑上指示灯为橙色）',
-        '在 PC1 上 ping 192.168.10.20——环路已被 STP 剪断，流量只能走 SW2 → SW1 → SW3 这条无环路径',
-        '改优先级观察迁移：在 SW3 上执行 stp root primary，再次 display stp brief，阻塞端口应转移到 SW2 的 GE1/0/1',
-        '恢复配置后 shutdown SW1 的 GE1/0/2，观察原本阻塞的 SW3 GE1/0/2 自动转为转发，PC1 与 PC2 仍然互通'
-      ],
-      expected: [
-        '三台交换机中优先级最小的 SW1（4096）成为根桥，display stp 中 Root ID 即为 SW1',
-        'SW3 的 GE1/0/2 为 ALTE / DISCARDING（被阻塞），SW1 的两个口与 SW2 的两个口均为 forwarding',
-        'PC1 能 ping 通 PC2（192.168.10.20）——环路被 STP 逻辑断开，不存在广播风暴',
-        '在 SW3 上执行 stp root primary 后根桥变为 SW3，阻塞端口迁移到 SW2 的 GE1/0/1',
-        'shutdown SW1 的 GE1/0/2 后，原阻塞端口 SW3 GE1/0/2 自动转为转发，PC1 与 PC2 仍能互通（冗余链路生效）'
+      [
+        "PC2",
+        "GE0/1",
+        "SW3",
+        "GE1/0/3"
       ]
-    },
-    {
-      id: 2,
-      name: 'VLAN 跨网段访问（三层交换）实验',
-      devices: [
-        { model: 'S5560X-54C-EI', name: 'CORE', x: 250, y: 60 },
-        { model: 'PC', name: 'PC1', x: 60, y: 320 },
-        { model: 'PC', name: 'PC2', x: 250, y: 500 },
-        { model: 'PC', name: 'PC3', x: 460, y: 320 }
+    ],
+    "config": [
+      {
+        "dev": "PC1",
+        "cmds": [
+          "set ip 192.168.10.10 255.255.255.0"
+        ]
+      },
+      {
+        "dev": "PC2",
+        "cmds": [
+          "set ip 192.168.10.20 255.255.255.0"
+        ]
+      },
+      {
+        "dev": "SW1",
+        "cmds": [
+          "sysname SW1",
+          "system-view",
+          "vlan 10",
+          "quit",
+          "stp mode mstp",
+          "stp priority 4096",
+          "interface GigabitEthernet1/0/1",
+          "port link-type trunk",
+          "port trunk permit vlan all",
+          "quit",
+          "interface GigabitEthernet1/0/2",
+          "port link-type trunk",
+          "port trunk permit vlan all",
+          "return"
+        ]
+      },
+      {
+        "dev": "SW2",
+        "cmds": [
+          "sysname SW2",
+          "system-view",
+          "vlan 10",
+          "quit",
+          "stp mode mstp",
+          "stp priority 8192",
+          "interface GigabitEthernet1/0/1",
+          "port link-type trunk",
+          "port trunk permit vlan all",
+          "quit",
+          "interface GigabitEthernet1/0/2",
+          "port link-type trunk",
+          "port trunk permit vlan all",
+          "quit",
+          "interface GigabitEthernet1/0/3",
+          "port link-type access",
+          "port access vlan 10",
+          "return"
+        ]
+      },
+      {
+        "dev": "SW3",
+        "cmds": [
+          "sysname SW3",
+          "system-view",
+          "vlan 10",
+          "quit",
+          "stp mode mstp",
+          "interface GigabitEthernet1/0/1",
+          "port link-type trunk",
+          "port trunk permit vlan all",
+          "quit",
+          "interface GigabitEthernet1/0/2",
+          "port link-type trunk",
+          "port trunk permit vlan all",
+          "quit",
+          "interface GigabitEthernet1/0/3",
+          "port link-type access",
+          "port access vlan 10",
+          "return"
+        ]
+      }
+    ],
+    "goal": [
+      "理解冗余链路为什么会形成二层环路：广播帧会在环路里无限循环，最终演变成广播风暴",
+      "掌握 STP 消除环路的思路：不是断开物理线路，而是在逻辑上阻塞（DISCARDING）一个端口，把环剪成树",
+      "掌握端口角色的选举依据：先选根桥（优先级最小者），再为每台非根桥选根端口，最后每段链路选指定端口，剩下的那个口被阻塞",
+      "体会 STP 的可控性：调整交换机优先级即可改变根桥与阻塞端口的位置"
+    ],
+    "steps": [
+      {
+        "text": "观察拓扑：SW1、SW2、SW3 两两互联形成三角形物理环路，PC1 接 SW2，PC2 接 SW3。",
+        "cmds": [],
+        "verify": "本步骤为观察或说明，无需在设备终端输入命令。"
+      },
+      {
+        "text": "配置 PC1 地址。",
+        "device": "PC1",
+        "cmds": [
+          "set ip 192.168.10.10 255.255.255.0"
+        ],
+        "verify": ""
+      },
+      {
+        "text": "配置 PC2 地址。",
+        "device": "PC2",
+        "cmds": [
+          "set ip 192.168.10.20 255.255.255.0"
+        ],
+        "verify": ""
+      },
+      {
+        "text": "在 SW1 创建 VLAN 10、启用 MSTP、设置优先级 4096，并把两个互联口配成 trunk。",
+        "device": "SW1",
+        "cmds": [
+          "system-view",
+          "vlan 10",
+          "quit",
+          "stp mode mstp",
+          "stp priority 4096",
+          "interface GigabitEthernet1/0/1",
+          "port link-type trunk",
+          "port trunk permit vlan all",
+          "quit",
+          "interface GigabitEthernet1/0/2",
+          "port link-type trunk",
+          "port trunk permit vlan all",
+          "return"
+        ],
+        "verify": "display stp 应显示 SW1 为根桥。"
+      },
+      {
+        "text": "在 SW2 创建 VLAN 10、启用 MSTP、设置优先级 8192，配置 trunk 互联口与接 PC1 的 access 口。",
+        "device": "SW2",
+        "cmds": [
+          "system-view",
+          "vlan 10",
+          "quit",
+          "stp mode mstp",
+          "stp priority 8192",
+          "interface GigabitEthernet1/0/1",
+          "port link-type trunk",
+          "port trunk permit vlan all",
+          "quit",
+          "interface GigabitEthernet1/0/2",
+          "port link-type trunk",
+          "port trunk permit vlan all",
+          "quit",
+          "interface GigabitEthernet1/0/3",
+          "port link-type access",
+          "port access vlan 10",
+          "return"
+        ],
+        "verify": ""
+      },
+      {
+        "text": "在 SW3 创建 VLAN 10、启用 MSTP，配置 trunk 互联口与接 PC2 的 access 口。",
+        "device": "SW3",
+        "cmds": [
+          "system-view",
+          "vlan 10",
+          "quit",
+          "stp mode mstp",
+          "interface GigabitEthernet1/0/1",
+          "port link-type trunk",
+          "port trunk permit vlan all",
+          "quit",
+          "interface GigabitEthernet1/0/2",
+          "port link-type trunk",
+          "port trunk permit vlan all",
+          "quit",
+          "interface GigabitEthernet1/0/3",
+          "port link-type access",
+          "port access vlan 10",
+          "return"
+        ],
+        "verify": ""
+      },
+      {
+        "text": "在 SW1 上查看 STP 端口角色。",
+        "device": "SW1",
+        "cmds": [
+          "display stp brief"
+        ],
+        "verify": "记录根桥与指定端口。"
+      },
+      {
+        "text": "在 SW2 上查看 STP 端口角色。",
+        "device": "SW2",
+        "cmds": [
+          "display stp brief"
+        ],
+        "verify": "记录根端口与指定端口。"
+      },
+      {
+        "text": "在 SW3 上查看 STP 端口角色，找出阻塞端口。",
+        "device": "SW3",
+        "cmds": [
+          "display stp brief"
+        ],
+        "verify": "SW3 的 GE1/0/2 应为 ALTE / DISCARDING。"
+      },
+      {
+        "text": "在 PC1 上验证跨交换机通信。",
+        "device": "PC1",
+        "cmds": [
+          "ping 192.168.10.20"
+        ],
+        "verify": "应能 ping 通，流量沿 SW2 → SW1 → SW3 的无环路径转发。"
+      },
+      {
+        "text": "在 SW3 上把 STP 优先级调整为根 primary，观察根桥迁移。",
+        "device": "SW3",
+        "cmds": [
+          "system-view",
+          "stp root primary",
+          "return"
+        ],
+        "verify": "再次执行 display stp brief，阻塞端口应发生转移。"
+      },
+      {
+        "text": "在 SW1 上关闭 GE1/0/2，模拟链路故障并观察 STP 收敛。",
+        "device": "SW1",
+        "cmds": [
+          "system-view",
+          "interface GigabitEthernet1/0/2",
+          "shutdown",
+          "return"
+        ],
+        "verify": "再 display stp brief 可看到原阻塞端口转为转发；PC1 仍能 ping 通 PC2。"
+      }
+    ],
+    "expected": [
+      "三台交换机中优先级最小的 SW1（4096）成为根桥，display stp 中 Root ID 即为 SW1",
+      "SW3 的 GE1/0/2 为 ALTE / DISCARDING（被阻塞），SW1 的两个口与 SW2 的两个口均为 forwarding",
+      "PC1 能 ping 通 PC2（192.168.10.20）——环路被 STP 逻辑断开，不存在广播风暴",
+      "在 SW3 上执行 stp root primary 后根桥变为 SW3，阻塞端口迁移到 SW2 的 GE1/0/1",
+      "shutdown SW1 的 GE1/0/2 后，原阻塞端口 SW3 GE1/0/2 自动转为转发，PC1 与 PC2 仍能互通（冗余链路生效）"
+    ]
+  },
+  {
+    "id": 2,
+    "name": "VLAN 跨网段访问（三层交换）实验",
+    "devices": [
+      {
+        "model": "S5560X-54C-EI",
+        "name": "CORE",
+        "x": 250,
+        "y": 60
+      },
+      {
+        "model": "PC",
+        "name": "PC1",
+        "x": 60,
+        "y": 320
+      },
+      {
+        "model": "PC",
+        "name": "PC2",
+        "x": 250,
+        "y": 500
+      },
+      {
+        "model": "PC",
+        "name": "PC3",
+        "x": 460,
+        "y": 320
+      }
+    ],
+    "links": [
+      [
+        "PC1",
+        "GE0/1",
+        "CORE",
+        "GE1/0/1"
       ],
-      links: [
-        ['PC1', 'GE0/1', 'CORE', 'GE1/0/1'],
-        ['PC2', 'GE0/1', 'CORE', 'GE1/0/2'],
-        ['PC3', 'GE0/1', 'CORE', 'GE1/0/3']
+      [
+        "PC2",
+        "GE0/1",
+        "CORE",
+        "GE1/0/2"
       ],
-      config: [
-        { dev: 'PC1', cmds: ['set ip 192.168.10.10 255.255.255.0 192.168.10.1'] },
-        { dev: 'PC2', cmds: ['set ip 192.168.20.10 255.255.255.0 192.168.20.1'] },
-        { dev: 'PC3', cmds: ['set ip 192.168.20.20 255.255.255.0 192.168.20.1'] },
-        { dev: 'CORE', cmds: ['sysname CORE', 'system-view',
-          'vlan 10', 'port GigabitEthernet1/0/1', 'quit',
-          'vlan 20', 'port GigabitEthernet1/0/2', 'port GigabitEthernet1/0/3', 'quit',
-          'interface GigabitEthernet1/0/1', 'port link-type access', 'port access vlan 10', 'quit',
-          'interface GigabitEthernet1/0/2', 'port link-type access', 'port access vlan 20', 'quit',
-          'interface GigabitEthernet1/0/3', 'port link-type access', 'port access vlan 20', 'quit',
-          'interface Vlan-interface 10', 'ip address 192.168.10.1 255.255.255.0', 'quit',
-          'interface Vlan-interface 20', 'ip address 192.168.20.1 255.255.255.0', 'return'] }
-      ],
-      goal: [
-        '理解不同 VLAN 本质上是不同网段：二层互相隔离，必须依靠三层接口（VLANIF）做网关才能互访',
-        '掌握在三层交换机上创建 Vlan-interface 并配置网关地址的方法',
-        '体会「跨网段先看网关」：主机先把报文交给网关，由网关查路由表再转发到另一个 VLAN'
-      ],
-      steps: [
-        '观察拓扑：PC1 属于 VLAN 10，PC2 与 PC3 同属 VLAN 20，三台 PC 都直接接入三层交换机 CORE',
-        '在 CORE 上创建 VLAN 10 与 VLAN 20，并把 GE1/0/1 划入 VLAN 10，GE1/0/2、GE1/0/3 划入 VLAN 20（access 口）',
-        '创建 interface Vlan-interface 10，配置网关地址 192.168.10.1/24',
-        '创建 interface Vlan-interface 20，配置网关地址 192.168.20.1/24',
-        '把 PC1 的网关指向 192.168.10.1，PC2 与 PC3 的网关指向 192.168.20.1',
-        '在 PC1 上 ping 192.168.20.10（跨网段），并用 tracert 观察第一跳是谁',
-        '对照实验：在 PC2 上 ping 192.168.20.20（同一 VLAN，应在二层直达、不经网关）',
-        '用 display ip interface brief 查看 VLANIF 是否 up，用 display arp 查看两侧学到的表项'
-      ],
-      expected: [
-        'PC1 能 ping 通 VLAN 20 的 PC2（192.168.20.10）——跨网段经 VLANIF 网关转发成功',
-        'tracert 192.168.20.10 的第一跳是网关 192.168.10.1，证明流量先交给网关再转发出去',
-        'PC2 与 PC3（同属 VLAN 20）互通，同网段流量直接在二层转发、不经网关',
-        'CORE 的 ARP 表中学到跨 VLAN 的两侧主机：192.168.10.10 归属 Vlan-interface10、192.168.20.10 归属 Vlan-interface20',
-        '拓展验证：删掉 Vlan-interface 20 的 IP 地址后，PC1 立刻无法访问 192.168.20.10——没有网关就没有跨网段的转发者'
+      [
+        "PC3",
+        "GE0/1",
+        "CORE",
+        "GE1/0/3"
       ]
-    },
-    {
-      id: 3,
-      name: 'VLAN 跨交换机跨网段访问实验',
-      devices: [
-        { model: 'S5560X-54C-EI', name: 'CORE', x: 300, y: 60 },
-        { model: 'S5110-52P', name: 'ACC1', x: 110, y: 300 },
-        { model: 'S5110-52P', name: 'ACC2', x: 500, y: 300 },
-        { model: 'PC', name: 'PC1', x: 40, y: 540 },
-        { model: 'PC', name: 'PC2', x: 430, y: 540 },
-        { model: 'PC', name: 'PC3', x: 640, y: 540 }
+    ],
+    "config": [
+      {
+        "dev": "PC1",
+        "cmds": [
+          "set ip 192.168.10.10 255.255.255.0 192.168.10.1"
+        ]
+      },
+      {
+        "dev": "PC2",
+        "cmds": [
+          "set ip 192.168.20.10 255.255.255.0 192.168.20.1"
+        ]
+      },
+      {
+        "dev": "PC3",
+        "cmds": [
+          "set ip 192.168.20.20 255.255.255.0 192.168.20.1"
+        ]
+      },
+      {
+        "dev": "CORE",
+        "cmds": [
+          "sysname CORE",
+          "system-view",
+          "vlan 10",
+          "port GigabitEthernet1/0/1",
+          "quit",
+          "vlan 20",
+          "port GigabitEthernet1/0/2",
+          "port GigabitEthernet1/0/3",
+          "quit",
+          "interface GigabitEthernet1/0/1",
+          "port link-type access",
+          "port access vlan 10",
+          "quit",
+          "interface GigabitEthernet1/0/2",
+          "port link-type access",
+          "port access vlan 20",
+          "quit",
+          "interface GigabitEthernet1/0/3",
+          "port link-type access",
+          "port access vlan 20",
+          "quit",
+          "interface Vlan-interface 10",
+          "ip address 192.168.10.1 255.255.255.0",
+          "quit",
+          "interface Vlan-interface 20",
+          "ip address 192.168.20.1 255.255.255.0",
+          "return"
+        ]
+      }
+    ],
+    "goal": [
+      "理解不同 VLAN 本质上是不同网段：二层互相隔离，必须依靠三层接口（VLANIF）做网关才能互访",
+      "掌握在三层交换机上创建 Vlan-interface 并配置网关地址的方法",
+      "体会「跨网段先看网关」：主机先把报文交给网关，由网关查路由表再转发到另一个 VLAN"
+    ],
+    "steps": [
+      {
+        "text": "观察拓扑：PC1 属 VLAN 10，PC2、PC3 属 VLAN 20，三台 PC 直连三层交换机 CORE。",
+        "cmds": [],
+        "verify": "本步骤为观察或说明，无需在设备终端输入命令。"
+      },
+      {
+        "text": "配置 PC1 地址与网关。",
+        "device": "PC1",
+        "cmds": [
+          "set ip 192.168.10.10 255.255.255.0 192.168.10.1"
+        ],
+        "verify": ""
+      },
+      {
+        "text": "配置 PC2 地址与网关。",
+        "device": "PC2",
+        "cmds": [
+          "set ip 192.168.20.10 255.255.255.0 192.168.20.1"
+        ],
+        "verify": ""
+      },
+      {
+        "text": "配置 PC3 地址与网关。",
+        "device": "PC3",
+        "cmds": [
+          "set ip 192.168.20.20 255.255.255.0 192.168.20.1"
+        ],
+        "verify": ""
+      },
+      {
+        "text": "在 CORE 创建 VLAN 10，并把 GE1/0/1 加入 VLAN 10 的 access 口。",
+        "device": "CORE",
+        "cmds": [
+          "system-view",
+          "vlan 10",
+          "port GigabitEthernet1/0/1",
+          "quit",
+          "interface GigabitEthernet1/0/1",
+          "port link-type access",
+          "port access vlan 10",
+          "return"
+        ],
+        "verify": ""
+      },
+      {
+        "text": "在 CORE 创建 VLAN 20，并把 GE1/0/2、GE1/0/3 加入 VLAN 20 的 access 口。",
+        "device": "CORE",
+        "cmds": [
+          "system-view",
+          "vlan 20",
+          "port GigabitEthernet1/0/2",
+          "port GigabitEthernet1/0/3",
+          "quit",
+          "interface GigabitEthernet1/0/2",
+          "port link-type access",
+          "port access vlan 20",
+          "quit",
+          "interface GigabitEthernet1/0/3",
+          "port link-type access",
+          "port access vlan 20",
+          "return"
+        ],
+        "verify": ""
+      },
+      {
+        "text": "创建 VLANIF 10 作为 VLAN 10 的网关。",
+        "device": "CORE",
+        "cmds": [
+          "system-view",
+          "interface Vlan-interface 10",
+          "ip address 192.168.10.1 255.255.255.0",
+          "return"
+        ],
+        "verify": "display ip interface brief 中 Vlan-interface10 应 up。"
+      },
+      {
+        "text": "创建 VLANIF 20 作为 VLAN 20 的网关。",
+        "device": "CORE",
+        "cmds": [
+          "system-view",
+          "interface Vlan-interface 20",
+          "ip address 192.168.20.1 255.255.255.0",
+          "return"
+        ],
+        "verify": ""
+      },
+      {
+        "text": "在 PC1 上验证跨网段通信并观察首跳。",
+        "device": "PC1",
+        "cmds": [
+          "ping 192.168.20.10",
+          "tracert 192.168.20.10"
+        ],
+        "verify": "应能 ping 通，tracert 首跳为 192.168.10.1。"
+      },
+      {
+        "text": "在 PC2 上验证同 VLAN 通信。",
+        "device": "PC2",
+        "cmds": [
+          "ping 192.168.20.20"
+        ],
+        "verify": "同 VLAN 二层直达，不经过网关。"
+      },
+      {
+        "text": "最后在 CORE 上核对 VLANIF 状态与 ARP 表项。",
+        "device": "CORE",
+        "cmds": [
+          "display ip interface brief",
+          "display arp"
+        ],
+        "verify": "Vlan-interface10 与 Vlan-interface20 应为 up，ARP 表学到两侧 PC 地址。"
+      }
+    ],
+    "expected": [
+      "PC1 能 ping 通 VLAN 20 的 PC2（192.168.20.10）——跨网段经 VLANIF 网关转发成功",
+      "tracert 192.168.20.10 的第一跳是网关 192.168.10.1，证明流量先交给网关再转发出去",
+      "PC2 与 PC3（同属 VLAN 20）互通，同网段流量直接在二层转发、不经网关",
+      "CORE 的 ARP 表中学到跨 VLAN 的两侧主机：192.168.10.10 归属 Vlan-interface10、192.168.20.10 归属 Vlan-interface20",
+      "拓展验证：删掉 Vlan-interface 20 的 IP 地址后，PC1 立刻无法访问 192.168.20.10——没有网关就没有跨网段的转发者"
+    ]
+  },
+  {
+    "id": 3,
+    "name": "VLAN 跨交换机跨网段访问实验",
+    "devices": [
+      {
+        "model": "S5560X-54C-EI",
+        "name": "CORE",
+        "x": 300,
+        "y": 60
+      },
+      {
+        "model": "S5110-52P",
+        "name": "ACC1",
+        "x": 110,
+        "y": 300
+      },
+      {
+        "model": "S5110-52P",
+        "name": "ACC2",
+        "x": 500,
+        "y": 300
+      },
+      {
+        "model": "PC",
+        "name": "PC1",
+        "x": 40,
+        "y": 540
+      },
+      {
+        "model": "PC",
+        "name": "PC2",
+        "x": 430,
+        "y": 540
+      },
+      {
+        "model": "PC",
+        "name": "PC3",
+        "x": 640,
+        "y": 540
+      }
+    ],
+    "links": [
+      [
+        "PC1",
+        "GE0/1",
+        "ACC1",
+        "GE1/0/1"
       ],
-      links: [
-        ['PC1', 'GE0/1', 'ACC1', 'GE1/0/1'],
-        ['PC2', 'GE0/1', 'ACC2', 'GE1/0/1'],
-        ['PC3', 'GE0/1', 'ACC2', 'GE1/0/2'],
-        ['ACC1', 'GE1/0/24', 'CORE', 'GE1/0/1'],
-        ['ACC2', 'GE1/0/24', 'CORE', 'GE1/0/2']
+      [
+        "PC2",
+        "GE0/1",
+        "ACC2",
+        "GE1/0/1"
       ],
-      config: [
-        { dev: 'PC1', cmds: ['set ip 192.168.10.10 255.255.255.0 192.168.10.1'] },
-        { dev: 'PC2', cmds: ['set ip 192.168.20.10 255.255.255.0 192.168.20.1'] },
-        { dev: 'PC3', cmds: ['set ip 192.168.10.20 255.255.255.0 192.168.10.1'] },
-        { dev: 'ACC1', cmds: ['sysname ACC1', 'system-view',
-          'vlan 10', 'quit',
-          'vlan 20', 'quit',
-          'interface GigabitEthernet1/0/1', 'port link-type access', 'port access vlan 10', 'quit',
-          'interface GigabitEthernet1/0/24', 'port link-type trunk', 'port trunk permit vlan all', 'return'] },
-        { dev: 'ACC2', cmds: ['sysname ACC2', 'system-view',
-          'vlan 10', 'quit',
-          'vlan 20', 'quit',
-          'interface GigabitEthernet1/0/1', 'port link-type access', 'port access vlan 20', 'quit',
-          'interface GigabitEthernet1/0/2', 'port link-type access', 'port access vlan 10', 'quit',
-          'interface GigabitEthernet1/0/24', 'port link-type trunk', 'port trunk permit vlan all', 'return'] },
-        { dev: 'CORE', cmds: ['sysname CORE', 'system-view',
-          'vlan 10', 'quit',
-          'vlan 20', 'quit',
-          'interface GigabitEthernet1/0/1', 'port link-type trunk', 'port trunk permit vlan all', 'quit',
-          'interface GigabitEthernet1/0/2', 'port link-type trunk', 'port trunk permit vlan all', 'quit',
-          'interface Vlan-interface 10', 'ip address 192.168.10.1 255.255.255.0', 'quit',
-          'interface Vlan-interface 20', 'ip address 192.168.20.1 255.255.255.0', 'return'] }
+      [
+        "PC3",
+        "GE0/1",
+        "ACC2",
+        "GE1/0/2"
       ],
-      goal: [
-        '理解园区网典型的「核心三层 + 接入二层」两级组网：接入交换机只做二层转发，网关统一放在核心的 Vlan-interface 上',
-        '掌握接入交换机与核心交换机之间用 trunk 承载多个 VLAN、接入端口用 access 划入指定 VLAN 的完整配置',
-        '区分两条转发路径：同 VLAN 跨交换机走二层 trunk 直达，跨 VLAN 必须先交给三层 VLANIF 网关再转发'
+      [
+        "ACC1",
+        "GE1/0/24",
+        "CORE",
+        "GE1/0/1"
       ],
-      steps: [
-        '观察拓扑：CORE 为三层核心，下挂 ACC1、ACC2 两台二层接入交换机；PC1 属 VLAN 10，PC2 属 VLAN 20，PC3 属 VLAN 10',
-        '在 ACC1、ACC2 上创建 VLAN 10 与 VLAN 20，把接 PC 的口配成 access 并划入对应 VLAN',
-        '把 ACC1、ACC2 的上行口 GE1/0/24 与 CORE 的 GE1/0/1、GE1/0/2 全部配成 trunk 并允许所有 VLAN 通过',
-        '在 CORE 上创建 Vlan-interface 10（192.168.10.1/24）与 Vlan-interface 20（192.168.20.1/24）作为两个网段的网关',
-        '把 PC1、PC3 的网关指向 192.168.10.1，PC2 的网关指向 192.168.20.1',
-        '在 PC1 上 ping 192.168.20.10（跨交换机 + 跨网段），并用 tracert 观察首跳是不是网关 192.168.10.1',
-        '对照实验：在 PC1 上 ping 192.168.10.20（同 VLAN 但接在另一台接入交换机上），tracert 应只有一跳、不经网关',
-        '用 display vlan brief、display ip interface brief、display arp 核对 VLAN 成员、VLANIF 状态与学到的表项'
-      ],
-      expected: [
-        'PC1 能 ping 通 PC2（192.168.20.10）——流量经 ACC1 trunk 上送 CORE，由 VLANIF 网关三层转发后经 ACC2 下行',
-        'tracert 192.168.20.10 的第一跳是网关 192.168.10.1，第二跳才是 192.168.20.10',
-        'PC1 能 ping 通 PC3（192.168.10.20）——同 VLAN 跨交换机在二层经 trunk 直达，tracert 只有一跳、不出现网关',
-        'ACC1、ACC2 上不存在任何三层接口（display ip interface brief 无 VLANIF），网关只存在于 CORE',
-        'CORE 的 ARP 表同时学到 192.168.10.10（VLAN 10）与 192.168.20.10（VLAN 20）两条表项',
-        '拓展验证：把 CORE 的 GE1/0/1 改回 access 后，PC1 与 PC2 立刻不通——trunk 断了，VLAN 无法跨交换机延伸到网关'
+      [
+        "ACC2",
+        "GE1/0/24",
+        "CORE",
+        "GE1/0/2"
       ]
-    },
-    {
-      name: '静态路由互连实验',
-      devices: [
-        { model: 'MSR36-20', name: 'R1', x: 90, y: 90 },
-        { model: 'MSR36-20', name: 'R2', x: 470, y: 90 },
-        { model: 'PC', name: 'PC1', x: 90, y: 320 },
-        { model: 'PC', name: 'PC2', x: 470, y: 320 }
+    ],
+    "config": [
+      {
+        "dev": "PC1",
+        "cmds": [
+          "set ip 192.168.10.10 255.255.255.0 192.168.10.1"
+        ]
+      },
+      {
+        "dev": "PC2",
+        "cmds": [
+          "set ip 192.168.20.10 255.255.255.0 192.168.20.1"
+        ]
+      },
+      {
+        "dev": "PC3",
+        "cmds": [
+          "set ip 192.168.10.20 255.255.255.0 192.168.10.1"
+        ]
+      },
+      {
+        "dev": "ACC1",
+        "cmds": [
+          "sysname ACC1",
+          "system-view",
+          "vlan 10",
+          "quit",
+          "vlan 20",
+          "quit",
+          "interface GigabitEthernet1/0/1",
+          "port link-type access",
+          "port access vlan 10",
+          "quit",
+          "interface GigabitEthernet1/0/24",
+          "port link-type trunk",
+          "port trunk permit vlan all",
+          "return"
+        ]
+      },
+      {
+        "dev": "ACC2",
+        "cmds": [
+          "sysname ACC2",
+          "system-view",
+          "vlan 10",
+          "quit",
+          "vlan 20",
+          "quit",
+          "interface GigabitEthernet1/0/1",
+          "port link-type access",
+          "port access vlan 20",
+          "quit",
+          "interface GigabitEthernet1/0/2",
+          "port link-type access",
+          "port access vlan 10",
+          "quit",
+          "interface GigabitEthernet1/0/24",
+          "port link-type trunk",
+          "port trunk permit vlan all",
+          "return"
+        ]
+      },
+      {
+        "dev": "CORE",
+        "cmds": [
+          "sysname CORE",
+          "system-view",
+          "vlan 10",
+          "quit",
+          "vlan 20",
+          "quit",
+          "interface GigabitEthernet1/0/1",
+          "port link-type trunk",
+          "port trunk permit vlan all",
+          "quit",
+          "interface GigabitEthernet1/0/2",
+          "port link-type trunk",
+          "port trunk permit vlan all",
+          "quit",
+          "interface Vlan-interface 10",
+          "ip address 192.168.10.1 255.255.255.0",
+          "quit",
+          "interface Vlan-interface 20",
+          "ip address 192.168.20.1 255.255.255.0",
+          "return"
+        ]
+      }
+    ],
+    "goal": [
+      "理解园区网典型的「核心三层 + 接入二层」两级组网：接入交换机只做二层转发，网关统一放在核心的 Vlan-interface 上",
+      "掌握接入交换机与核心交换机之间用 trunk 承载多个 VLAN、接入端口用 access 划入指定 VLAN 的完整配置",
+      "区分两条转发路径：同 VLAN 跨交换机走二层 trunk 直达，跨 VLAN 必须先交给三层 VLANIF 网关再转发"
+    ],
+    "steps": [
+      {
+        "text": "观察拓扑：CORE 为三层核心，下挂 ACC1、ACC2；PC1、PC3 属 VLAN 10，PC2 属 VLAN 20。",
+        "cmds": [],
+        "verify": "本步骤为观察或说明，无需在设备终端输入命令。"
+      },
+      {
+        "text": "配置 PC1 地址与网关。",
+        "device": "PC1",
+        "cmds": [
+          "set ip 192.168.10.10 255.255.255.0 192.168.10.1"
+        ],
+        "verify": ""
+      },
+      {
+        "text": "配置 PC2 地址与网关。",
+        "device": "PC2",
+        "cmds": [
+          "set ip 192.168.20.10 255.255.255.0 192.168.20.1"
+        ],
+        "verify": ""
+      },
+      {
+        "text": "配置 PC3 地址与网关。",
+        "device": "PC3",
+        "cmds": [
+          "set ip 192.168.10.20 255.255.255.0 192.168.10.1"
+        ],
+        "verify": ""
+      },
+      {
+        "text": "在 ACC1 创建 VLAN 10、20，配置接 PC1 的 access 口与上行 trunk。",
+        "device": "ACC1",
+        "cmds": [
+          "system-view",
+          "vlan 10",
+          "quit",
+          "vlan 20",
+          "quit",
+          "interface GigabitEthernet1/0/1",
+          "port link-type access",
+          "port access vlan 10",
+          "quit",
+          "interface GigabitEthernet1/0/24",
+          "port link-type trunk",
+          "port trunk permit vlan all",
+          "return"
+        ],
+        "verify": ""
+      },
+      {
+        "text": "在 ACC2 创建 VLAN 10、20，配置接 PC2、PC3 的 access 口与上行 trunk。",
+        "device": "ACC2",
+        "cmds": [
+          "system-view",
+          "vlan 10",
+          "quit",
+          "vlan 20",
+          "quit",
+          "interface GigabitEthernet1/0/1",
+          "port link-type access",
+          "port access vlan 20",
+          "quit",
+          "interface GigabitEthernet1/0/2",
+          "port link-type access",
+          "port access vlan 10",
+          "quit",
+          "interface GigabitEthernet1/0/24",
+          "port link-type trunk",
+          "port trunk permit vlan all",
+          "return"
+        ],
+        "verify": ""
+      },
+      {
+        "text": "在 CORE 上把连接 ACC1、ACC2 的接口配置为 trunk。",
+        "device": "CORE",
+        "cmds": [
+          "system-view",
+          "interface GigabitEthernet1/0/1",
+          "port link-type trunk",
+          "port trunk permit vlan all",
+          "quit",
+          "interface GigabitEthernet1/0/2",
+          "port link-type trunk",
+          "port trunk permit vlan all",
+          "return"
+        ],
+        "verify": ""
+      },
+      {
+        "text": "在 CORE 上创建 VLANIF 10 网关。",
+        "device": "CORE",
+        "cmds": [
+          "system-view",
+          "interface Vlan-interface 10",
+          "ip address 192.168.10.1 255.255.255.0",
+          "return"
+        ],
+        "verify": ""
+      },
+      {
+        "text": "在 CORE 上创建 VLANIF 20 网关。",
+        "device": "CORE",
+        "cmds": [
+          "system-view",
+          "interface Vlan-interface 20",
+          "ip address 192.168.20.1 255.255.255.0",
+          "return"
+        ],
+        "verify": ""
+      },
+      {
+        "text": "在 PC1 上验证跨交换机、跨网段通信。",
+        "device": "PC1",
+        "cmds": [
+          "ping 192.168.20.10",
+          "tracert 192.168.20.10"
+        ],
+        "verify": "应能 ping 通，首跳为 192.168.10.1。"
+      },
+      {
+        "text": "在 PC1 上验证跨交换机、同 VLAN 通信。",
+        "device": "PC1",
+        "cmds": [
+          "ping 192.168.10.20",
+          "tracert 192.168.10.20"
+        ],
+        "verify": "tracert 应只有一跳，不经网关。"
+      },
+      {
+        "text": "最后在 CORE 上核对 VLAN 成员、网关状态与 ARP 表项。",
+        "device": "CORE",
+        "cmds": [
+          "display vlan brief",
+          "display ip interface brief",
+          "display arp"
+        ],
+        "verify": "VLAN 10/20 成员正确，VLANIF 10/20 为 up，ARP 表学到对应地址。"
+      }
+    ],
+    "expected": [
+      "PC1 能 ping 通 PC2（192.168.20.10）——流量经 ACC1 trunk 上送 CORE，由 VLANIF 网关三层转发后经 ACC2 下行",
+      "tracert 192.168.20.10 的第一跳是网关 192.168.10.1，第二跳才是 192.168.20.10",
+      "PC1 能 ping 通 PC3（192.168.10.20）——同 VLAN 跨交换机在二层经 trunk 直达，tracert 只有一跳、不出现网关",
+      "ACC1、ACC2 上不存在任何三层接口（display ip interface brief 无 VLANIF），网关只存在于 CORE",
+      "CORE 的 ARP 表同时学到 192.168.10.10（VLAN 10）与 192.168.20.10（VLAN 20）两条表项",
+      "拓展验证：把 CORE 的 GE1/0/1 改回 access 后，PC1 与 PC2 立刻不通——trunk 断了，VLAN 无法跨交换机延伸到网关"
+    ]
+  },
+  {
+    "name": "静态路由互连实验",
+    "devices": [
+      {
+        "model": "MSR36-20",
+        "name": "R1",
+        "x": 90,
+        "y": 90
+      },
+      {
+        "model": "MSR36-20",
+        "name": "R2",
+        "x": 470,
+        "y": 90
+      },
+      {
+        "model": "PC",
+        "name": "PC1",
+        "x": 90,
+        "y": 320
+      },
+      {
+        "model": "PC",
+        "name": "PC2",
+        "x": 470,
+        "y": 320
+      }
+    ],
+    "links": [
+      [
+        "R1",
+        "GE0/0",
+        "PC1",
+        "GE0/1"
       ],
-      links: [
-        ['R1', 'GE0/0', 'PC1', 'GE0/1'],
-        ['R2', 'GE0/0', 'PC2', 'GE0/1'],
-        ['R1', 'GE0/1', 'R2', 'GE0/1']
+      [
+        "R2",
+        "GE0/0",
+        "PC2",
+        "GE0/1"
       ],
-      config: [
-        { dev: 'PC1', cmds: ['set ip 10.1.1.10 255.255.255.0 10.1.1.1'] },
-        { dev: 'PC2', cmds: ['set ip 10.2.2.10 255.255.255.0 10.2.2.1'] },
-        { dev: 'R1', cmds: ['sysname R1', 'system-view', 'interface GE0/0', 'ip address 10.1.1.1 255.255.255.0', 'quit', 'interface GE0/1', 'ip address 12.1.1.1 255.255.255.0', 'quit', 'ip route-static 10.2.2.0 24 12.1.1.2', 'return'] },
-        { dev: 'R2', cmds: ['sysname R2', 'system-view', 'interface GE0/0', 'ip address 10.2.2.1 255.255.255.0', 'quit', 'interface GE0/1', 'ip address 12.1.1.2 255.255.255.0', 'quit', 'ip route-static 10.1.1.0 24 12.1.1.1', 'return'] }
-      ],
-      goal: [
-        '掌握路由器接口 IP 地址的配置方法',
-        '理解直连路由与非直连网段的区别',
-        '通过静态路由实现不同网段之间的互通'
-      ],
-      steps: [
-        '为 R1 的 GE0/0（10.1.1.1）与 GE0/1（12.1.1.1）配置 IP 地址',
-        '为 R2 的 GE0/0（10.2.2.1）与 GE0/1（12.1.1.2）配置 IP 地址',
-        '在 R1 上配置到 10.2.2.0/24 的静态路由，下一跳 12.1.1.2',
-        '在 R2 上配置到 10.1.1.0/24 的静态路由，下一跳 12.1.1.1',
-        '用 display ip routing-table 查看路由表是否出现 Static 条目',
-        '在 PC1 上执行 ping 10.2.2.10 验证跨网段连通'
-      ],
-      expected: [
-        'PC1 ping PC2 成功（跨网段互通）',
-        'display ip routing-table 中能看到 Proto 为 Static 的路由条目',
-        '若只配置单向静态路由，ping 不通——可用来演示路由的双向性',
-        'PC1、PC2 的网关分别指向 R1、R2 的 GE0/0 接口地址'
+      [
+        "R1",
+        "GE0/1",
+        "R2",
+        "GE0/1"
       ]
-    },
-    {
-      name: 'OSPF 动态路由实验',
-      devices: [
-        { model: 'MSR36-20', name: 'R1', x: 90, y: 120 },
-        { model: 'MSR36-20', name: 'R2', x: 380, y: 60 },
-        { model: 'MSR36-20', name: 'R3', x: 380, y: 280 },
-        { model: 'PC', name: 'PC1', x: 90, y: 320 }
+    ],
+    "config": [
+      {
+        "dev": "PC1",
+        "cmds": [
+          "set ip 10.1.1.10 255.255.255.0 10.1.1.1"
+        ]
+      },
+      {
+        "dev": "PC2",
+        "cmds": [
+          "set ip 10.2.2.10 255.255.255.0 10.2.2.1"
+        ]
+      },
+      {
+        "dev": "R1",
+        "cmds": [
+          "sysname R1",
+          "system-view",
+          "interface GE0/0",
+          "ip address 10.1.1.1 255.255.255.0",
+          "quit",
+          "interface GE0/1",
+          "ip address 12.1.1.1 255.255.255.0",
+          "quit",
+          "ip route-static 10.2.2.0 24 12.1.1.2",
+          "return"
+        ]
+      },
+      {
+        "dev": "R2",
+        "cmds": [
+          "sysname R2",
+          "system-view",
+          "interface GE0/0",
+          "ip address 10.2.2.1 255.255.255.0",
+          "quit",
+          "interface GE0/1",
+          "ip address 12.1.1.2 255.255.255.0",
+          "quit",
+          "ip route-static 10.1.1.0 24 12.1.1.1",
+          "return"
+        ]
+      }
+    ],
+    "goal": [
+      "掌握路由器接口 IP 地址的配置方法",
+      "理解直连路由与非直连网段的区别",
+      "通过静态路由实现不同网段之间的互通"
+    ],
+    "steps": [
+      {
+        "text": "观察拓扑：PC1—R1—R2—PC2，两段局域网通过 R1、R2 互联，需用静态路由打通。",
+        "cmds": [],
+        "verify": "本步骤为观察或说明，无需在设备终端输入命令。"
+      },
+      {
+        "text": "配置 PC1 地址与网关。",
+        "device": "PC1",
+        "cmds": [
+          "set ip 10.1.1.10 255.255.255.0 10.1.1.1"
+        ],
+        "verify": ""
+      },
+      {
+        "text": "配置 PC2 地址与网关。",
+        "device": "PC2",
+        "cmds": [
+          "set ip 10.2.2.10 255.255.255.0 10.2.2.1"
+        ],
+        "verify": ""
+      },
+      {
+        "text": "在 R1 上配置 GE0/0 与 GE0/1 接口地址。",
+        "device": "R1",
+        "cmds": [
+          "system-view",
+          "interface GE0/0",
+          "ip address 10.1.1.1 255.255.255.0",
+          "quit",
+          "interface GE0/1",
+          "ip address 12.1.1.1 255.255.255.0",
+          "return"
+        ],
+        "verify": ""
+      },
+      {
+        "text": "在 R2 上配置 GE0/0 与 GE0/1 接口地址。",
+        "device": "R2",
+        "cmds": [
+          "system-view",
+          "interface GE0/0",
+          "ip address 10.2.2.1 255.255.255.0",
+          "quit",
+          "interface GE0/1",
+          "ip address 12.1.1.2 255.255.255.0",
+          "return"
+        ],
+        "verify": ""
+      },
+      {
+        "text": "在 R1 上配置到 10.2.2.0/24 的静态路由，下一跳 12.1.1.2。",
+        "device": "R1",
+        "cmds": [
+          "system-view",
+          "ip route-static 10.2.2.0 24 12.1.1.2",
+          "return"
+        ],
+        "verify": "display ip routing-table 应出现 Static 条目。"
+      },
+      {
+        "text": "在 R2 上配置到 10.1.1.0/24 的静态路由，下一跳 12.1.1.1。",
+        "device": "R2",
+        "cmds": [
+          "system-view",
+          "ip route-static 10.1.1.0 24 12.1.1.1",
+          "return"
+        ],
+        "verify": ""
+      },
+      {
+        "text": "在 R1 上核对静态路由条目。",
+        "device": "R1",
+        "cmds": [
+          "display ip routing-table"
+        ],
+        "verify": "应存在到 10.2.2.0/24、下一跳 12.1.1.2 的 Static 路由。"
+      },
+      {
+        "text": "在 R2 上核对静态路由条目。",
+        "device": "R2",
+        "cmds": [
+          "display ip routing-table"
+        ],
+        "verify": "应存在到 10.1.1.0/24、下一跳 12.1.1.1 的 Static 路由。"
+      },
+      {
+        "text": "在 PC1 上 ping 10.2.2.10 验证端到端连通。",
+        "device": "PC1",
+        "cmds": [
+          "ping 10.2.2.10"
+        ],
+        "verify": "应能 ping 通。"
+      }
+    ],
+    "expected": [
+      "PC1 ping PC2 成功（跨网段互通）",
+      "display ip routing-table 中能看到 Proto 为 Static 的路由条目",
+      "若只配置单向静态路由，ping 不通——可用来演示路由的双向性",
+      "PC1、PC2 的网关分别指向 R1、R2 的 GE0/0 接口地址"
+    ]
+  },
+  {
+    "name": "OSPF 动态路由实验",
+    "devices": [
+      {
+        "model": "MSR36-20",
+        "name": "R1",
+        "x": 90,
+        "y": 120
+      },
+      {
+        "model": "MSR36-20",
+        "name": "R2",
+        "x": 380,
+        "y": 60
+      },
+      {
+        "model": "MSR36-20",
+        "name": "R3",
+        "x": 380,
+        "y": 280
+      },
+      {
+        "model": "PC",
+        "name": "PC1",
+        "x": 90,
+        "y": 320
+      }
+    ],
+    "links": [
+      [
+        "R1",
+        "GE0/1",
+        "R2",
+        "GE0/1"
       ],
-      links: [
-        ['R1', 'GE0/1', 'R2', 'GE0/1'],
-        ['R2', 'GE0/2', 'R3', 'GE0/2'],
-        ['R1', 'GE0/2', 'R3', 'GE0/1'],
-        ['R1', 'GE0/0', 'PC1', 'GE0/1']
+      [
+        "R2",
+        "GE0/2",
+        "R3",
+        "GE0/2"
       ],
-      config: [
-        { dev: 'PC1', cmds: ['set ip 192.168.1.10 255.255.255.0 192.168.1.1'] },
-        { dev: 'R1', cmds: ['sysname R1', 'system-view', 'interface GE0/0', 'ip address 192.168.1.1 255.255.255.0', 'quit', 'interface GE0/1', 'ip address 10.0.12.1 255.255.255.0', 'quit', 'interface GE0/2', 'ip address 10.0.13.1 255.255.255.0', 'quit', 'ospf 1', 'router-id 1.1.1.1', 'area 0', 'network 192.168.1.0 0.0.0.255', 'network 10.0.12.0 0.0.0.255', 'network 10.0.13.0 0.0.0.255', 'return'] },
-        { dev: 'R2', cmds: ['sysname R2', 'system-view', 'interface GE0/1', 'ip address 10.0.12.2 255.255.255.0', 'quit', 'interface GE0/2', 'ip address 10.0.23.2 255.255.255.0', 'quit', 'ospf 1', 'router-id 2.2.2.2', 'area 0', 'network 10.0.12.0 0.0.0.255', 'network 10.0.23.0 0.0.0.255', 'return'] },
-        { dev: 'R3', cmds: ['sysname R3', 'system-view', 'interface GE0/1', 'ip address 10.0.13.3 255.255.255.0', 'quit', 'interface GE0/2', 'ip address 10.0.23.3 255.255.255.0', 'quit', 'ospf 1', 'router-id 3.3.3.3', 'area 0', 'network 10.0.13.0 0.0.0.255', 'network 10.0.23.0 0.0.0.255', 'return'] }
+      [
+        "R1",
+        "GE0/2",
+        "R3",
+        "GE0/1"
       ],
-      goal: [
-        '掌握 OSPF 单区域（area 0）的基本配置',
-        '理解 router-id、邻居建立与链路状态通告的过程',
-        '体会动态路由自动学习与链路冗余切换的优势'
-      ],
-      steps: [
-        '为 R1、R2、R3 的各接口配置 IP 地址',
-        '在每台路由器上启用 OSPF 进程 1 并配置唯一的 router-id',
-        '进入 area 0，把各自的直连网段 network 宣告进 OSPF',
-        '用 display ospf peer 查看邻居状态',
-        '用 display ip routing-table 查看学习到的 OSPF 路由',
-        '在 PC1 上 ping 各路由器的非直连接口地址'
-      ],
-      expected: [
-        'display ospf peer 中邻居状态为 Full',
-        '路由表出现 Proto 为 OSPF 的路由，能自动学习非直连网段',
-        'PC1 能 ping 通 R2、R3 上的网段地址',
-        '断开 R1 与 R2 之间的链路后，OSPF 自动收敛，流量改经 R3 转发'
+      [
+        "R1",
+        "GE0/0",
+        "PC1",
+        "GE0/1"
       ]
-    },
-    {
-      name: 'RSTP 冗余与阻塞实验',
-      devices: [
-        { model: 'S5560X-54C-EI', name: 'CORE', x: 250, y: 70 },
-        { model: 'S5130-28S-EI', name: 'ACC', x: 250, y: 280 },
-        { model: 'PC', name: 'PC1', x: 80, y: 300 },
-        { model: 'PC', name: 'PC2', x: 430, y: 300 }
+    ],
+    "config": [
+      {
+        "dev": "PC1",
+        "cmds": [
+          "set ip 192.168.1.10 255.255.255.0 192.168.1.1"
+        ]
+      },
+      {
+        "dev": "R1",
+        "cmds": [
+          "sysname R1",
+          "system-view",
+          "interface GE0/0",
+          "ip address 192.168.1.1 255.255.255.0",
+          "quit",
+          "interface GE0/1",
+          "ip address 10.0.12.1 255.255.255.0",
+          "quit",
+          "interface GE0/2",
+          "ip address 10.0.13.1 255.255.255.0",
+          "quit",
+          "ospf 1",
+          "router-id 1.1.1.1",
+          "area 0",
+          "network 192.168.1.0 0.0.0.255",
+          "network 10.0.12.0 0.0.0.255",
+          "network 10.0.13.0 0.0.0.255",
+          "return"
+        ]
+      },
+      {
+        "dev": "R2",
+        "cmds": [
+          "sysname R2",
+          "system-view",
+          "interface GE0/1",
+          "ip address 10.0.12.2 255.255.255.0",
+          "quit",
+          "interface GE0/2",
+          "ip address 10.0.23.2 255.255.255.0",
+          "quit",
+          "ospf 1",
+          "router-id 2.2.2.2",
+          "area 0",
+          "network 10.0.12.0 0.0.0.255",
+          "network 10.0.23.0 0.0.0.255",
+          "return"
+        ]
+      },
+      {
+        "dev": "R3",
+        "cmds": [
+          "sysname R3",
+          "system-view",
+          "interface GE0/1",
+          "ip address 10.0.13.3 255.255.255.0",
+          "quit",
+          "interface GE0/2",
+          "ip address 10.0.23.3 255.255.255.0",
+          "quit",
+          "ospf 1",
+          "router-id 3.3.3.3",
+          "area 0",
+          "network 10.0.13.0 0.0.0.255",
+          "network 10.0.23.0 0.0.0.255",
+          "return"
+        ]
+      }
+    ],
+    "goal": [
+      "掌握 OSPF 单区域（area 0）的基本配置",
+      "理解 router-id、邻居建立与链路状态通告的过程",
+      "体会动态路由自动学习与链路冗余切换的优势"
+    ],
+    "steps": [
+      {
+        "text": "观察拓扑：R1、R2、R3 组成三角形 OSPF 网络，PC1 接在 R1 的 GE0/0。",
+        "cmds": [],
+        "verify": "本步骤为观察或说明，无需在设备终端输入命令。"
+      },
+      {
+        "text": "配置 PC1 地址与网关。",
+        "device": "PC1",
+        "cmds": [
+          "set ip 192.168.1.10 255.255.255.0 192.168.1.1"
+        ],
+        "verify": ""
+      },
+      {
+        "text": "在 R1 上配置三个接口地址，并启用 OSPF 进程 1、router-id 1.1.1.1，宣告三条直连网段。",
+        "device": "R1",
+        "cmds": [
+          "system-view",
+          "interface GE0/0",
+          "ip address 192.168.1.1 255.255.255.0",
+          "quit",
+          "interface GE0/1",
+          "ip address 10.0.12.1 255.255.255.0",
+          "quit",
+          "interface GE0/2",
+          "ip address 10.0.13.1 255.255.255.0",
+          "quit",
+          "ospf 1",
+          "router-id 1.1.1.1",
+          "area 0",
+          "network 192.168.1.0 0.0.0.255",
+          "network 10.0.12.0 0.0.0.255",
+          "network 10.0.13.0 0.0.0.255",
+          "return"
+        ],
+        "verify": ""
+      },
+      {
+        "text": "在 R2 上配置接口地址，并启用 OSPF 进程 1、router-id 2.2.2.2，宣告直连网段。",
+        "device": "R2",
+        "cmds": [
+          "system-view",
+          "interface GE0/1",
+          "ip address 10.0.12.2 255.255.255.0",
+          "quit",
+          "interface GE0/2",
+          "ip address 10.0.23.2 255.255.255.0",
+          "quit",
+          "ospf 1",
+          "router-id 2.2.2.2",
+          "area 0",
+          "network 10.0.12.0 0.0.0.255",
+          "network 10.0.23.0 0.0.0.255",
+          "return"
+        ],
+        "verify": ""
+      },
+      {
+        "text": "在 R3 上配置接口地址，并启用 OSPF 进程 1、router-id 3.3.3.3，宣告直连网段。",
+        "device": "R3",
+        "cmds": [
+          "system-view",
+          "interface GE0/1",
+          "ip address 10.0.13.3 255.255.255.0",
+          "quit",
+          "interface GE0/2",
+          "ip address 10.0.23.3 255.255.255.0",
+          "quit",
+          "ospf 1",
+          "router-id 3.3.3.3",
+          "area 0",
+          "network 10.0.13.0 0.0.0.255",
+          "network 10.0.23.0 0.0.0.255",
+          "return"
+        ],
+        "verify": ""
+      },
+      {
+        "text": "在 R1 上查看 OSPF 邻居状态。",
+        "device": "R1",
+        "cmds": [
+          "display ospf peer"
+        ],
+        "verify": "与 R2、R3 均建立 Full 邻接。"
+      },
+      {
+        "text": "在 R1 上查看 OSPF 路由表。",
+        "device": "R1",
+        "cmds": [
+          "display ip routing-table"
+        ],
+        "verify": "应出现 OSPF 学习到的 10.0.23.0/24 等远端网段路由。"
+      },
+      {
+        "text": "在 PC1 上 ping R2、R3 的非直连接口地址，验证 OSPF 路由可达。",
+        "device": "PC1",
+        "cmds": [
+          "ping 10.0.23.2",
+          "ping 10.0.23.3"
+        ],
+        "verify": "应能 ping 通。"
+      }
+    ],
+    "expected": [
+      "display ospf peer 中邻居状态为 Full",
+      "路由表出现 Proto 为 OSPF 的路由，能自动学习非直连网段",
+      "PC1 能 ping 通 R2、R3 上的网段地址",
+      "断开 R1 与 R2 之间的链路后，OSPF 自动收敛，流量改经 R3 转发"
+    ]
+  },
+  {
+    "name": "RSTP 冗余与阻塞实验",
+    "devices": [
+      {
+        "model": "S5560X-54C-EI",
+        "name": "CORE",
+        "x": 250,
+        "y": 70
+      },
+      {
+        "model": "S5130-28S-EI",
+        "name": "ACC",
+        "x": 250,
+        "y": 280
+      },
+      {
+        "model": "PC",
+        "name": "PC1",
+        "x": 80,
+        "y": 300
+      },
+      {
+        "model": "PC",
+        "name": "PC2",
+        "x": 430,
+        "y": 300
+      }
+    ],
+    "links": [
+      [
+        "CORE",
+        "GE1/0/1",
+        "ACC",
+        "GE1/0/1"
       ],
-      links: [
-        ['CORE', 'GE1/0/1', 'ACC', 'GE1/0/1'],
-        ['CORE', 'GE1/0/2', 'ACC', 'GE1/0/2'],
-        ['PC1', 'GE0/1', 'ACC', 'GE1/0/3'],
-        ['PC2', 'GE0/1', 'ACC', 'GE1/0/4']
+      [
+        "CORE",
+        "GE1/0/2",
+        "ACC",
+        "GE1/0/2"
       ],
-      config: [
-        { dev: 'CORE', cmds: ['sysname CORE', 'system-view', 'stp mode rstp', 'stp root primary', 'return'] },
-        { dev: 'ACC', cmds: ['sysname ACC', 'system-view', 'stp mode rstp', 'return'] },
-        { dev: 'PC1', cmds: ['set ip 172.16.0.10 255.255.255.0'] },
-        { dev: 'PC2', cmds: ['set ip 172.16.0.20 255.255.255.0'] }
+      [
+        "PC1",
+        "GE0/1",
+        "ACC",
+        "GE1/0/3"
       ],
-      goal: [
-        '理解二层环路带来的广播风暴风险',
-        '掌握 RSTP 的基本配置与根桥选举',
-        '观察阻塞端口的产生与链路故障时的自动切换'
-      ],
-      steps: [
-        '观察拓扑：CORE 与 ACC 之间有两条链路，形成物理环路',
-        '在 CORE 与 ACC 上启用 RSTP（stp mode rstp）',
-        '将 CORE 配置为根桥（stp root primary）',
-        '用 display stp brief 查看各端口的角色与状态',
-        '在拓扑上找到被阻塞的端口（指示灯为橙色）',
-        '手动 shutdown 一条主用链路，观察备份链路自动切换为转发'
-      ],
-      expected: [
-        '出现一个阻塞端口（DISCARDING），其指示灯为橙色',
-        'display stp brief 能分辨根端口、指定端口与备份端口',
-        '断开主用链路后，原阻塞端口自动转为转发状态，网络恢复连通',
-        'PC1 与 PC2 在环路存在的情况下仍能正常互通且不产生风暴'
+      [
+        "PC2",
+        "GE0/1",
+        "ACC",
+        "GE1/0/4"
       ]
-    },
-    {
-      name: '广域网 PPP/HDLC 接入实验',
-      devices: [
-        { model: 'MSR36-20', name: 'R1', x: 110, y: 110 },
-        { model: 'MSR36-20', name: 'R2', x: 470, y: 110 },
-        { model: 'PC', name: 'PC1', x: 110, y: 340 },
-        { model: 'PC', name: 'PC2', x: 470, y: 340 }
+    ],
+    "config": [
+      {
+        "dev": "CORE",
+        "cmds": [
+          "sysname CORE",
+          "system-view",
+          "stp mode rstp",
+          "stp root primary",
+          "return"
+        ]
+      },
+      {
+        "dev": "ACC",
+        "cmds": [
+          "sysname ACC",
+          "system-view",
+          "stp mode rstp",
+          "return"
+        ]
+      },
+      {
+        "dev": "PC1",
+        "cmds": [
+          "set ip 172.16.0.10 255.255.255.0"
+        ]
+      },
+      {
+        "dev": "PC2",
+        "cmds": [
+          "set ip 172.16.0.20 255.255.255.0"
+        ]
+      }
+    ],
+    "goal": [
+      "理解二层环路带来的广播风暴风险",
+      "掌握 RSTP 的基本配置与根桥选举",
+      "观察阻塞端口的产生与链路故障时的自动切换"
+    ],
+    "steps": [
+      {
+        "text": "观察拓扑：CORE 与 ACC 之间有两条上联链路，形成物理环路，需要用 RSTP 阻塞其中一条。",
+        "cmds": [],
+        "verify": "本步骤为观察或说明，无需在设备终端输入命令。"
+      },
+      {
+        "text": "配置 PC1 地址。",
+        "device": "PC1",
+        "cmds": [
+          "set ip 172.16.0.10 255.255.255.0"
+        ],
+        "verify": ""
+      },
+      {
+        "text": "配置 PC2 地址。",
+        "device": "PC2",
+        "cmds": [
+          "set ip 172.16.0.20 255.255.255.0"
+        ],
+        "verify": ""
+      },
+      {
+        "text": "在 CORE 上启用 RSTP，并指定为根桥。",
+        "device": "CORE",
+        "cmds": [
+          "system-view",
+          "stp mode rstp",
+          "stp root primary",
+          "return"
+        ],
+        "verify": "display stp brief 中 CORE 端口应为指定端口。"
+      },
+      {
+        "text": "在 ACC 上启用 RSTP。",
+        "device": "ACC",
+        "cmds": [
+          "system-view",
+          "stp mode rstp",
+          "return"
+        ],
+        "verify": ""
+      },
+      {
+        "text": "在 CORE 上查看 RSTP 端口角色。",
+        "device": "CORE",
+        "cmds": [
+          "display stp brief"
+        ],
+        "verify": "两个上联口均为指定端口。"
+      },
+      {
+        "text": "在 ACC 上查看 RSTP 端口角色，找出阻塞端口。",
+        "device": "ACC",
+        "cmds": [
+          "display stp brief"
+        ],
+        "verify": "两个上联口中一个应为 ALTE / DISCARDING。"
+      },
+      {
+        "text": "在拓扑图中找到橙色指示灯的阻塞端口，确认它与 display stp brief 的结果一致。",
+        "cmds": [],
+        "verify": "本步骤为观察或说明，无需在设备终端输入命令。"
+      },
+      {
+        "text": "先验证正常状态下 PC1 与 PC2 可通信。",
+        "device": "PC1",
+        "cmds": [
+          "ping 172.16.0.20"
+        ],
+        "verify": "应能 ping 通。"
+      },
+      {
+        "text": "在 CORE 上关闭主用上联口 GE1/0/1，模拟链路故障并观察备份链路切换。",
+        "device": "CORE",
+        "cmds": [
+          "system-view",
+          "interface GigabitEthernet1/0/1",
+          "shutdown",
+          "return"
+        ],
+        "verify": "再次 display stp brief，原阻塞口应转为转发；PC1 仍能 ping 通 PC2。"
+      }
+    ],
+    "expected": [
+      "出现一个阻塞端口（DISCARDING），其指示灯为橙色",
+      "display stp brief 能分辨根端口、指定端口与备份端口",
+      "断开主用链路后，原阻塞端口自动转为转发状态，网络恢复连通",
+      "PC1 与 PC2 在环路存在的情况下仍能正常互通且不产生风暴"
+    ]
+  },
+  {
+    "name": "广域网 PPP/HDLC 接入实验",
+    "devices": [
+      {
+        "model": "MSR36-20",
+        "name": "R1",
+        "x": 110,
+        "y": 110
+      },
+      {
+        "model": "MSR36-20",
+        "name": "R2",
+        "x": 470,
+        "y": 110
+      },
+      {
+        "model": "PC",
+        "name": "PC1",
+        "x": 110,
+        "y": 340
+      },
+      {
+        "model": "PC",
+        "name": "PC2",
+        "x": 470,
+        "y": 340
+      }
+    ],
+    "links": [
+      [
+        "R1",
+        "Serial1/0",
+        "R2",
+        "Serial1/0"
       ],
-      links: [
-        ['R1', 'Serial1/0', 'R2', 'Serial1/0'],
-        ['R1', 'GE0/0', 'PC1', 'GE0/1'],
-        ['R2', 'GE0/0', 'PC2', 'GE0/1']
+      [
+        "R1",
+        "GE0/0",
+        "PC1",
+        "GE0/1"
       ],
-      config: [
-        { dev: 'PC1', cmds: ['set ip 10.1.1.10 255.255.255.0 10.1.1.1'] },
-        { dev: 'PC2', cmds: ['set ip 10.2.2.10 255.255.255.0 10.2.2.1'] },
-        { dev: 'R1', cmds: ['sysname R1', 'system-view',
-          'local-user R2 class manage', 'password simple h3c', 'quit',
-          'interface Serial1/0', 'link-protocol ppp', 'ppp authentication-mode chap', 'ppp chap user R1', 'ppp chap password h3c', 'ip address 12.1.1.1 255.255.255.252', 'quit',
-          'interface GE0/0', 'ip address 10.1.1.1 255.255.255.0', 'quit',
-          'ip route-static 10.2.2.0 24 12.1.1.2', 'return'] },
-        { dev: 'R2', cmds: ['sysname R2', 'system-view',
-          'local-user R1 class manage', 'password simple h3c', 'quit',
-          'interface Serial1/0', 'link-protocol ppp', 'ppp authentication-mode chap', 'ppp chap user R2', 'ppp chap password h3c', 'ip address 12.1.1.2 255.255.255.252', 'quit',
-          'interface GE0/0', 'ip address 10.2.2.1 255.255.255.0', 'quit',
-          'ip route-static 10.1.1.0 24 12.1.1.1', 'return'] }
-      ],
-      goal: [
-        '理解广域网串行链路与以太网链路的差异（点对点、需封装协议）',
-        '掌握 Serial 口 PPP 封装与 IP 地址配置方法',
-        '掌握 PPP CHAP 双向认证的配置与排查',
-        '通过静态路由实现跨广域网的两个局域网互通'
-      ],
-      steps: [
-        '为 R1、R2 的 Serial1/0 配置链路封装 PPP 与互联 IP（12.1.1.0/30）',
-        '配置双方 Loop 互证：R1 上 local-user R2 + 密码 h3c，R2 上 local-user R1 + 密码 h3c',
-        '双方 Serial 口均配置 ppp authentication-mode chap，并各自用 ppp chap user/password 向对端发送凭据',
-        '为两侧局域网 GE0/0 配置 IP，并互指静态路由经 12.1.1.x',
-        '用 display interface Serial1/0 查看 Line protocol state 是否为 UP',
-        '在 PC1 上 ping 10.2.2.10 验证跨广域网互通'
-      ],
-      expected: [
-        'display interface Serial1/0 中 Line protocol state 为 UP',
-        '拓扑上 Serial1/0 链路指示灯为绿色 UP',
-        'PC1 能 ping 通 PC2（跨广域网互通）',
-        '把任一端封装改成 hdlc（两端不一致）或删除对方的 local-user，链路协议即 DOWN，ping 不通——用于演示封装/认证一致性'
+      [
+        "R2",
+        "GE0/0",
+        "PC2",
+        "GE0/1"
       ]
-    },
-    {
-      name: 'NAT 地址转换（Easy-IP）实验',
-      devices: [
-        { model: 'MSR36-20', name: 'R1', x: 110, y: 110 },
-        { model: 'MSR36-20', name: 'R2', x: 470, y: 110 },
-        { model: 'PC', name: 'PC1', x: 110, y: 340 },
-        { model: 'PC', name: 'PC2', x: 470, y: 340 }
+    ],
+    "config": [
+      {
+        "dev": "PC1",
+        "cmds": [
+          "set ip 10.1.1.10 255.255.255.0 10.1.1.1"
+        ]
+      },
+      {
+        "dev": "PC2",
+        "cmds": [
+          "set ip 10.2.2.10 255.255.255.0 10.2.2.1"
+        ]
+      },
+      {
+        "dev": "R1",
+        "cmds": [
+          "sysname R1",
+          "system-view",
+          "local-user R2 class manage",
+          "password simple h3c",
+          "quit",
+          "interface Serial1/0",
+          "link-protocol ppp",
+          "ppp authentication-mode chap",
+          "ppp chap user R1",
+          "ppp chap password h3c",
+          "ip address 12.1.1.1 255.255.255.252",
+          "quit",
+          "interface GE0/0",
+          "ip address 10.1.1.1 255.255.255.0",
+          "quit",
+          "ip route-static 10.2.2.0 24 12.1.1.2",
+          "return"
+        ]
+      },
+      {
+        "dev": "R2",
+        "cmds": [
+          "sysname R2",
+          "system-view",
+          "local-user R1 class manage",
+          "password simple h3c",
+          "quit",
+          "interface Serial1/0",
+          "link-protocol ppp",
+          "ppp authentication-mode chap",
+          "ppp chap user R2",
+          "ppp chap password h3c",
+          "ip address 12.1.1.2 255.255.255.252",
+          "quit",
+          "interface GE0/0",
+          "ip address 10.2.2.1 255.255.255.0",
+          "quit",
+          "ip route-static 10.1.1.0 24 12.1.1.1",
+          "return"
+        ]
+      }
+    ],
+    "goal": [
+      "理解广域网串行链路与以太网链路的差异（点对点、需封装协议）",
+      "掌握 Serial 口 PPP 封装与 IP 地址配置方法",
+      "掌握 PPP CHAP 双向认证的配置与排查",
+      "通过静态路由实现跨广域网的两个局域网互通"
+    ],
+    "steps": [
+      {
+        "text": "观察拓扑：R1 与 R2 通过 Serial1/0 互联，两侧各接一台 PC；需配置 PPP + CHAP 与静态路由。",
+        "cmds": [],
+        "verify": "本步骤为观察或说明，无需在设备终端输入命令。"
+      },
+      {
+        "text": "配置 PC1 地址与网关。",
+        "device": "PC1",
+        "cmds": [
+          "set ip 10.1.1.10 255.255.255.0 10.1.1.1"
+        ],
+        "verify": ""
+      },
+      {
+        "text": "配置 PC2 地址与网关。",
+        "device": "PC2",
+        "cmds": [
+          "set ip 10.2.2.10 255.255.255.0 10.2.2.1"
+        ],
+        "verify": ""
+      },
+      {
+        "text": "在 R1 上创建对端用户 R2，配置 Serial1/0 为 PPP + CHAP、互联地址、局域网接口与静态路由。",
+        "device": "R1",
+        "cmds": [
+          "system-view",
+          "local-user R2 class manage",
+          "password simple h3c",
+          "quit",
+          "interface Serial1/0",
+          "link-protocol ppp",
+          "ppp authentication-mode chap",
+          "ppp chap user R1",
+          "ppp chap password h3c",
+          "ip address 12.1.1.1 255.255.255.252",
+          "quit",
+          "interface GE0/0",
+          "ip address 10.1.1.1 255.255.255.0",
+          "quit",
+          "ip route-static 10.2.2.0 24 12.1.1.2",
+          "return"
+        ],
+        "verify": ""
+      },
+      {
+        "text": "在 R2 上创建对端用户 R1，配置 Serial1/0 为 PPP + CHAP、互联地址、局域网接口与静态路由。",
+        "device": "R2",
+        "cmds": [
+          "system-view",
+          "local-user R1 class manage",
+          "password simple h3c",
+          "quit",
+          "interface Serial1/0",
+          "link-protocol ppp",
+          "ppp authentication-mode chap",
+          "ppp chap user R2",
+          "ppp chap password h3c",
+          "ip address 12.1.1.2 255.255.255.252",
+          "quit",
+          "interface GE0/0",
+          "ip address 10.2.2.1 255.255.255.0",
+          "quit",
+          "ip route-static 10.1.1.0 24 12.1.1.1",
+          "return"
+        ],
+        "verify": ""
+      },
+      {
+        "text": "在 R1 上检查 Serial1/0 链路协议状态。",
+        "device": "R1",
+        "cmds": [
+          "display interface Serial1/0"
+        ],
+        "verify": "Line protocol state 应为 UP。"
+      },
+      {
+        "text": "在 R2 上检查 Serial1/0 链路协议状态。",
+        "device": "R2",
+        "cmds": [
+          "display interface Serial1/0"
+        ],
+        "verify": "Line protocol state 应为 UP。"
+      },
+      {
+        "text": "在 PC1 上 ping 10.2.2.10 验证跨广域网通信。",
+        "device": "PC1",
+        "cmds": [
+          "ping 10.2.2.10"
+        ],
+        "verify": "应能 ping 通。"
+      }
+    ],
+    "expected": [
+      "display interface Serial1/0 中 Line protocol state 为 UP",
+      "拓扑上 Serial1/0 链路指示灯为绿色 UP",
+      "PC1 能 ping 通 PC2（跨广域网互通）",
+      "把任一端封装改成 hdlc（两端不一致）或删除对方的 local-user，链路协议即 DOWN，ping 不通——用于演示封装/认证一致性"
+    ]
+  },
+  {
+    "name": "NAT 地址转换（Easy-IP）实验",
+    "devices": [
+      {
+        "model": "MSR36-20",
+        "name": "R1",
+        "x": 110,
+        "y": 110
+      },
+      {
+        "model": "MSR36-20",
+        "name": "R2",
+        "x": 470,
+        "y": 110
+      },
+      {
+        "model": "PC",
+        "name": "PC1",
+        "x": 110,
+        "y": 340
+      },
+      {
+        "model": "PC",
+        "name": "PC2",
+        "x": 470,
+        "y": 340
+      }
+    ],
+    "links": [
+      [
+        "R1",
+        "GE0/0",
+        "PC1",
+        "GE0/1"
       ],
-      links: [
-        ['R1', 'GE0/0', 'PC1', 'GE0/1'],
-        ['R1', 'GE0/1', 'R2', 'GE0/1'],
-        ['R2', 'GE0/0', 'PC2', 'GE0/1']
+      [
+        "R1",
+        "GE0/1",
+        "R2",
+        "GE0/1"
       ],
-      config: [
-        { dev: 'PC1', cmds: ['set ip 192.168.1.10 255.255.255.0 192.168.1.1'] },
-        { dev: 'PC2', cmds: ['set ip 200.2.2.10 255.255.255.0 200.2.2.1'] },
-        { dev: 'R1', cmds: ['sysname R1', 'system-view',
-          'acl basic 2000', 'rule permit source 192.168.1.0 0.0.0.255', 'quit',
-          'interface GE0/0', 'ip address 192.168.1.1 255.255.255.0', 'quit',
-          'interface GE0/1', 'ip address 200.1.1.1 255.255.255.252', 'nat outbound 2000', 'quit',
-          'ip route-static 200.2.2.0 24 200.1.1.2', 'return'] },
-        { dev: 'R2', cmds: ['sysname R2', 'system-view',
-          'interface GE0/1', 'ip address 200.1.1.2 255.255.255.252', 'quit',
-          'interface GE0/0', 'ip address 200.2.2.1 255.255.255.0', 'quit', 'return'] }
-      ],
-      goal: [
-        '理解私网地址无法直接在外网路由，必须由边界路由器做地址转换（NAT）',
-        '掌握 Easy-IP 方式：nat outbound <acl> 以出接口 IP 作为转换后地址',
-        '掌握 ACL 在 NAT 中的作用：只有匹配 permit 的私网流量才被转换',
-        '通过 display nat session 观察转换前后的源地址映射'
-      ],
-      steps: [
-        '为 R1 内网口 GE0/0（192.168.1.1/24）和外网口 GE0/1（200.1.1.1/30）配置 IP',
-        '创建基本 ACL 2000，允许源 192.168.1.0/24',
-        '在 R1 外网口 GE0/1 下配置 nat outbound 2000（Easy-IP）',
-        '为 R1 配置到外网 200.2.2.0/24 的静态路由经 200.1.1.2',
-        '注意 R2 不配置任何到私网 192.168.1.0/24 的路由（外网不可知私网）',
-        '在 PC1 上执行 ping 200.2.2.10，再用 display nat session 查看转换表'
-      ],
-      expected: [
-        'PC1 能 ping 通 PC2（200.2.2.10），尽管 PC2 无法路由回私网地址',
-        'display nat session 中出现 192.168.1.10 => 200.1.1.1 的映射',
-        '若删除 R1 GE0/1 的 nat outbound，PC1 ping PC2 立即不通（外网无回程路由）',
-        'display nat outbound 显示 GE0/1 绑定 ACL 2000 且类型为 Easy-IP'
+      [
+        "R2",
+        "GE0/0",
+        "PC2",
+        "GE0/1"
       ]
-    },
-    {
-      name: 'IS-IS 路由 + Route-Policy 实验',
-      devices: [
-        { model: 'MSR36-20', name: 'R1', x: 110, y: 110 },
-        { model: 'MSR36-20', name: 'R2', x: 470, y: 110 },
-        { model: 'PC', name: 'PC1', x: 110, y: 340 },
-        { model: 'PC', name: 'PC2', x: 470, y: 340 }
+    ],
+    "config": [
+      {
+        "dev": "PC1",
+        "cmds": [
+          "set ip 192.168.1.10 255.255.255.0 192.168.1.1"
+        ]
+      },
+      {
+        "dev": "PC2",
+        "cmds": [
+          "set ip 200.2.2.10 255.255.255.0 200.2.2.1"
+        ]
+      },
+      {
+        "dev": "R1",
+        "cmds": [
+          "sysname R1",
+          "system-view",
+          "acl basic 2000",
+          "rule permit source 192.168.1.0 0.0.0.255",
+          "quit",
+          "interface GE0/0",
+          "ip address 192.168.1.1 255.255.255.0",
+          "quit",
+          "interface GE0/1",
+          "ip address 200.1.1.1 255.255.255.252",
+          "nat outbound 2000",
+          "quit",
+          "ip route-static 200.2.2.0 24 200.1.1.2",
+          "return"
+        ]
+      },
+      {
+        "dev": "R2",
+        "cmds": [
+          "sysname R2",
+          "system-view",
+          "interface GE0/1",
+          "ip address 200.1.1.2 255.255.255.252",
+          "quit",
+          "interface GE0/0",
+          "ip address 200.2.2.1 255.255.255.0",
+          "quit",
+          "return"
+        ]
+      }
+    ],
+    "goal": [
+      "理解私网地址无法直接在外网路由，必须由边界路由器做地址转换（NAT）",
+      "掌握 Easy-IP 方式：nat outbound <acl> 以出接口 IP 作为转换后地址",
+      "掌握 ACL 在 NAT 中的作用：只有匹配 permit 的私网流量才被转换",
+      "通过 display nat session 观察转换前后的源地址映射"
+    ],
+    "steps": [
+      {
+        "text": "观察拓扑：PC1 在私网 192.168.1.0/24，经 R1 访问外网 PC2（200.2.2.10），R2 不应知道私网路由。",
+        "cmds": [],
+        "verify": "本步骤为观察或说明，无需在设备终端输入命令。"
+      },
+      {
+        "text": "配置内网 PC1 地址与网关。",
+        "device": "PC1",
+        "cmds": [
+          "set ip 192.168.1.10 255.255.255.0 192.168.1.1"
+        ],
+        "verify": ""
+      },
+      {
+        "text": "配置外网 PC2 地址与网关。",
+        "device": "PC2",
+        "cmds": [
+          "set ip 200.2.2.10 255.255.255.0 200.2.2.1"
+        ],
+        "verify": ""
+      },
+      {
+        "text": "在 R1 上创建基本 ACL 2000，允许源 192.168.1.0/24。",
+        "device": "R1",
+        "cmds": [
+          "system-view",
+          "acl basic 2000",
+          "rule permit source 192.168.1.0 0.0.0.255",
+          "return"
+        ],
+        "verify": ""
+      },
+      {
+        "text": "在 R1 上配置内网口、外网口地址，在外网口应用 Easy-IP NAT，并指静态路由到外网。",
+        "device": "R1",
+        "cmds": [
+          "system-view",
+          "interface GE0/0",
+          "ip address 192.168.1.1 255.255.255.0",
+          "quit",
+          "interface GE0/1",
+          "ip address 200.1.1.1 255.255.255.252",
+          "nat outbound 2000",
+          "quit",
+          "ip route-static 200.2.2.0 24 200.1.1.2",
+          "return"
+        ],
+        "verify": ""
+      },
+      {
+        "text": "在 R2 上配置外网接口地址，不要配置到私网的回程路由。",
+        "device": "R2",
+        "cmds": [
+          "system-view",
+          "interface GE0/1",
+          "ip address 200.1.1.2 255.255.255.252",
+          "quit",
+          "interface GE0/0",
+          "ip address 200.2.2.1 255.255.255.0",
+          "return"
+        ],
+        "verify": ""
+      },
+      {
+        "text": "在 PC1 上 ping 200.2.2.10，验证经 NAT 访问外网。",
+        "device": "PC1",
+        "cmds": [
+          "ping 200.2.2.10"
+        ],
+        "verify": "应能 ping 通；R2 上无 192.168.1.0/24 路由也能回包到 200.1.1.1。"
+      },
+      {
+        "text": "在 R1 上查看 NAT 会话表。",
+        "device": "R1",
+        "cmds": [
+          "display nat session"
+        ],
+        "verify": "应看到 192.168.1.10 被转换为 200.1.1.1 的会话表项。"
+      }
+    ],
+    "expected": [
+      "PC1 能 ping 通 PC2（200.2.2.10），尽管 PC2 无法路由回私网地址",
+      "display nat session 中出现 192.168.1.10 => 200.1.1.1 的映射",
+      "若删除 R1 GE0/1 的 nat outbound，PC1 ping PC2 立即不通（外网无回程路由）",
+      "display nat outbound 显示 GE0/1 绑定 ACL 2000 且类型为 Easy-IP"
+    ]
+  },
+  {
+    "name": "IS-IS 路由 + Route-Policy 实验",
+    "devices": [
+      {
+        "model": "MSR36-20",
+        "name": "R1",
+        "x": 110,
+        "y": 110
+      },
+      {
+        "model": "MSR36-20",
+        "name": "R2",
+        "x": 470,
+        "y": 110
+      },
+      {
+        "model": "PC",
+        "name": "PC1",
+        "x": 110,
+        "y": 340
+      },
+      {
+        "model": "PC",
+        "name": "PC2",
+        "x": 470,
+        "y": 340
+      }
+    ],
+    "links": [
+      [
+        "R1",
+        "GE0/0",
+        "PC1",
+        "GE0/1"
       ],
-      links: [
-        ['R1', 'GE0/0', 'PC1', 'GE0/1'],
-        ['R1', 'GE0/1', 'R2', 'GE0/1'],
-        ['R2', 'GE0/0', 'PC2', 'GE0/1']
+      [
+        "R1",
+        "GE0/1",
+        "R2",
+        "GE0/1"
       ],
-      config: [
-        { dev: 'PC1', cmds: ['set ip 192.168.1.10 255.255.255.0 192.168.1.1'] },
-        { dev: 'PC2', cmds: ['set ip 192.168.2.10 255.255.255.0 192.168.2.1'] },
-        { dev: 'R1', cmds: ['sysname R1', 'system-view',
-          'interface GE0/0', 'ip address 192.168.1.1 255.255.255.0', 'isis enable 1', 'quit',
-          'interface GE0/1', 'ip address 12.1.1.1 255.255.255.252', 'isis enable 1', 'quit',
-          'isis 1', 'is-level level-1-2', 'network-entity 49.0001.0000.0000.0001.00',
-          'import-route static route-policy RP1', 'quit',
-          'ip ip-prefix LOOP index 10 permit 172.16.1.0 24',
-          'route-policy RP1 deny node 10', 'if-match ip-prefix LOOP', 'quit',
-          'route-policy RP1 permit node 20', 'apply cost 20', 'quit',
-          'ip route-static 172.16.1.0 24 12.1.1.2',
-          'ip route-static 172.16.2.0 24 12.1.1.2', 'return'] },
-        { dev: 'R2', cmds: ['sysname R2', 'system-view',
-          'interface GE0/0', 'ip address 192.168.2.1 255.255.255.0', 'isis enable 1', 'quit',
-          'interface GE0/1', 'ip address 12.1.1.2 255.255.255.252', 'isis enable 1', 'quit',
-          'isis 1', 'is-level level-1-2', 'network-entity 49.0001.0000.0000.0002.00', 'quit', 'return'] }
-      ],
-      goal: [
-        '理解 IS-IS 链路状态协议的基本配置（进程、网络实体、接口使能）',
-        '掌握 Route-Policy 的节点匹配与动作：deny 节点过滤路由、permit 节点修改属性',
-        '体会引入外部路由（import-route）配合路由策略对路由表的真实影响'
-      ],
-      steps: [
-        '为 R1、R2 互联口 GE0/1 配置 IP（12.1.1.0/30），并在相关接口执行 isis enable 1',
-        '在 R1、R2 上创建 IS-IS 进程 1，配置 is-level 与 network-entity',
-        '在 R1 上创建两条静态路由 172.16.1.0/24 与 172.16.2.0/24 模拟外部网络',
-        '创建地址前缀列表 LOOP 匹配 172.16.1.0/24，并创建 Route-Policy RP1：node 10 deny 匹配 LOOP，node 20 permit 并 apply cost 20',
-        '在 R1 的 IS-IS 下用 import-route static route-policy RP1 引入静态路由',
-        '用 display isis peer 查看邻接、display ip routing-table / display route-policy 观察结果'
-      ],
-      expected: [
-        'display isis peer 中 R1 与 R2 建立邻接',
-        'R2 路由表中出现 172.16.2.0/24（IS_ASE，cost 被策略改为 20），但 172.16.1.0/24 因被 RP1 deny 节点过滤而缺失',
-        'display route-policy RP1 显示两个节点及其 match/apply 配置',
-        'PC2 能 ping 通 PC1（192.168.1.10），验证 IS-IS 已学习到对端网段'
+      [
+        "R2",
+        "GE0/0",
+        "PC2",
+        "GE0/1"
       ]
-    },
-    {
-      name: 'VRRP 网关冗余实验',
-      devices: [
-        { model: 'S5130-28S-EI', name: 'SW', x: 290, y: 60 },
-        { model: 'MSR36-20', name: 'R1', x: 110, y: 320 },
-        { model: 'MSR36-20', name: 'R2', x: 470, y: 320 },
-        { model: 'PC', name: 'PC1', x: 290, y: 560 }
+    ],
+    "config": [
+      {
+        "dev": "PC1",
+        "cmds": [
+          "set ip 192.168.1.10 255.255.255.0 192.168.1.1"
+        ]
+      },
+      {
+        "dev": "PC2",
+        "cmds": [
+          "set ip 192.168.2.10 255.255.255.0 192.168.2.1"
+        ]
+      },
+      {
+        "dev": "R1",
+        "cmds": [
+          "sysname R1",
+          "system-view",
+          "interface GE0/0",
+          "ip address 192.168.1.1 255.255.255.0",
+          "isis enable 1",
+          "quit",
+          "interface GE0/1",
+          "ip address 12.1.1.1 255.255.255.252",
+          "isis enable 1",
+          "quit",
+          "isis 1",
+          "is-level level-1-2",
+          "network-entity 49.0001.0000.0000.0001.00",
+          "import-route static route-policy RP1",
+          "quit",
+          "ip ip-prefix LOOP index 10 permit 172.16.1.0 24",
+          "route-policy RP1 deny node 10",
+          "if-match ip-prefix LOOP",
+          "quit",
+          "route-policy RP1 permit node 20",
+          "apply cost 20",
+          "quit",
+          "ip route-static 172.16.1.0 24 12.1.1.2",
+          "ip route-static 172.16.2.0 24 12.1.1.2",
+          "return"
+        ]
+      },
+      {
+        "dev": "R2",
+        "cmds": [
+          "sysname R2",
+          "system-view",
+          "interface GE0/0",
+          "ip address 192.168.2.1 255.255.255.0",
+          "isis enable 1",
+          "quit",
+          "interface GE0/1",
+          "ip address 12.1.1.2 255.255.255.252",
+          "isis enable 1",
+          "quit",
+          "isis 1",
+          "is-level level-1-2",
+          "network-entity 49.0001.0000.0000.0002.00",
+          "quit",
+          "return"
+        ]
+      }
+    ],
+    "goal": [
+      "理解 IS-IS 链路状态协议的基本配置（进程、网络实体、接口使能）",
+      "掌握 Route-Policy 的节点匹配与动作：deny 节点过滤路由、permit 节点修改属性",
+      "体会引入外部路由（import-route）配合路由策略对路由表的真实影响"
+    ],
+    "steps": [
+      {
+        "text": "观察拓扑：R1、R2 通过 GE0/1 互联，各自下挂 PC；通过 IS-IS 与 Route-Policy 控制静态路由引入。",
+        "cmds": [],
+        "verify": "本步骤为观察或说明，无需在设备终端输入命令。"
+      },
+      {
+        "text": "配置 PC1 地址与网关。",
+        "device": "PC1",
+        "cmds": [
+          "set ip 192.168.1.10 255.255.255.0 192.168.1.1"
+        ],
+        "verify": ""
+      },
+      {
+        "text": "配置 PC2 地址与网关。",
+        "device": "PC2",
+        "cmds": [
+          "set ip 192.168.2.10 255.255.255.0 192.168.2.1"
+        ],
+        "verify": ""
+      },
+      {
+        "text": "在 R1 上配置 GE0/0、GE0/1 地址并在接口启用 IS-IS 进程 1。",
+        "device": "R1",
+        "cmds": [
+          "system-view",
+          "interface GE0/0",
+          "ip address 192.168.1.1 255.255.255.0",
+          "isis enable 1",
+          "quit",
+          "interface GE0/1",
+          "ip address 12.1.1.1 255.255.255.252",
+          "isis enable 1",
+          "return"
+        ],
+        "verify": ""
+      },
+      {
+        "text": "在 R2 上配置 GE0/0、GE0/1 地址并在接口启用 IS-IS 进程 1。",
+        "device": "R2",
+        "cmds": [
+          "system-view",
+          "interface GE0/0",
+          "ip address 192.168.2.1 255.255.255.0",
+          "isis enable 1",
+          "quit",
+          "interface GE0/1",
+          "ip address 12.1.1.2 255.255.255.252",
+          "isis enable 1",
+          "return"
+        ],
+        "verify": ""
+      },
+      {
+        "text": "在 R1 上创建 IS-IS 进程，配置 is-level 与 NET，并准备引入静态路由。",
+        "device": "R1",
+        "cmds": [
+          "system-view",
+          "isis 1",
+          "is-level level-1-2",
+          "network-entity 49.0001.0000.0000.0001.00",
+          "import-route static route-policy RP1",
+          "return"
+        ],
+        "verify": ""
+      },
+      {
+        "text": "在 R2 上创建 IS-IS 进程。",
+        "device": "R2",
+        "cmds": [
+          "system-view",
+          "isis 1",
+          "is-level level-1-2",
+          "network-entity 49.0001.0000.0000.0002.00",
+          "return"
+        ],
+        "verify": ""
+      },
+      {
+        "text": "在 R1 上创建两条静态路由模拟外部网络。",
+        "device": "R1",
+        "cmds": [
+          "system-view",
+          "ip route-static 172.16.1.0 24 12.1.1.2",
+          "ip route-static 172.16.2.0 24 12.1.1.2",
+          "return"
+        ],
+        "verify": ""
+      },
+      {
+        "text": "在 R1 上创建前缀列表 LOOP 与 Route-Policy RP1：node 10 拒绝 172.16.1.0/24，node 20 允许其余并 apply cost 20。",
+        "device": "R1",
+        "cmds": [
+          "system-view",
+          "ip ip-prefix LOOP index 10 permit 172.16.1.0 24",
+          "route-policy RP1 deny node 10",
+          "if-match ip-prefix LOOP",
+          "quit",
+          "route-policy RP1 permit node 20",
+          "apply cost 20",
+          "return"
+        ],
+        "verify": ""
+      },
+      {
+        "text": "在 R1 上核对 IS-IS 邻接、路由与策略。",
+        "device": "R1",
+        "cmds": [
+          "display isis peer",
+          "display ip routing-table",
+          "display route-policy"
+        ],
+        "verify": "邻接应建立，RP1 中 node 10 deny、node 20 permit。"
+      },
+      {
+        "text": "在 R2 上核对 IS-IS 邻接与收到的路由。",
+        "device": "R2",
+        "cmds": [
+          "display isis peer",
+          "display ip routing-table"
+        ],
+        "verify": "路由表中不应出现 172.16.1.0/24，但应出现 172.16.2.0/24。"
+      }
+    ],
+    "expected": [
+      "display isis peer 中 R1 与 R2 建立邻接",
+      "R2 路由表中出现 172.16.2.0/24（IS_ASE，cost 被策略改为 20），但 172.16.1.0/24 因被 RP1 deny 节点过滤而缺失",
+      "display route-policy RP1 显示两个节点及其 match/apply 配置",
+      "PC2 能 ping 通 PC1（192.168.1.10），验证 IS-IS 已学习到对端网段"
+    ]
+  },
+  {
+    "name": "VRRP 网关冗余实验",
+    "devices": [
+      {
+        "model": "S5130-28S-EI",
+        "name": "SW",
+        "x": 290,
+        "y": 60
+      },
+      {
+        "model": "MSR36-20",
+        "name": "R1",
+        "x": 110,
+        "y": 320
+      },
+      {
+        "model": "MSR36-20",
+        "name": "R2",
+        "x": 470,
+        "y": 320
+      },
+      {
+        "model": "PC",
+        "name": "PC1",
+        "x": 290,
+        "y": 560
+      }
+    ],
+    "links": [
+      [
+        "PC1",
+        "GE0/1",
+        "SW",
+        "GE1/0/1"
       ],
-      links: [
-        ['PC1', 'GE0/1', 'SW', 'GE1/0/1'],
-        ['R1', 'GE0/0', 'SW', 'GE1/0/2'],
-        ['R2', 'GE0/0', 'SW', 'GE1/0/3'],
-        ['R1', 'GE0/1', 'R2', 'GE0/1']
+      [
+        "R1",
+        "GE0/0",
+        "SW",
+        "GE1/0/2"
       ],
-      config: [
-        { dev: 'PC1', cmds: ['set ip 192.168.1.10 255.255.255.0 192.168.1.254'] },
-        { dev: 'R1', cmds: ['sysname R1', 'system-view',
-          'interface GE0/0', 'ip address 192.168.1.1 255.255.255.0',
-          'vrrp vrid 1 virtual-ip 192.168.1.254', 'vrrp vrid 1 priority 120', 'quit',
-          'interface GE0/1', 'ip address 12.1.1.1 255.255.255.252', 'quit', 'return'] },
-        { dev: 'R2', cmds: ['sysname R2', 'system-view',
-          'interface GE0/0', 'ip address 192.168.1.2 255.255.255.0',
-          'vrrp vrid 1 virtual-ip 192.168.1.254', 'vrrp vrid 1 priority 100', 'quit',
-          'interface GE0/1', 'ip address 12.1.1.2 255.255.255.252', 'quit', 'return'] }
+      [
+        "R2",
+        "GE0/0",
+        "SW",
+        "GE1/0/3"
       ],
-      goal: [
-        '理解 VRRP 的作用：把多台路由器组成一个虚拟网关，PC 只需把网关指向虚拟 IP',
-        '掌握 VRRP 主备选举：优先级高者成为 Master 转发流量，其余为 Backup 待命',
-        '体会故障切换：Master 接口 down 后 Backup 自动接管虚拟 IP，业务不中断'
-      ],
-      steps: [
-        '在 R1、R2 连接交换机的 GE0/0 上配置同网段 IP（192.168.1.0/24）',
-        '在两台路由器 GE0/0 上配置 vrrp vrid 1 virtual-ip 192.168.1.254，并将 R1 优先级调为 120（高于 R2 的 100）',
-        '把 PC1 的默认网关设为虚拟 IP 192.168.1.254',
-        '用 display vrrp 查看主备状态，并用 PC1 ping 192.168.1.254 验证虚拟网关可达',
-        '在 R1 的 GE0/0 执行 shutdown 模拟主用故障，再次 display vrrp 与 ping，观察 Backup（R2）接管'
-      ],
-      expected: [
-        'display vrrp 中 R1 为 Master、R2 为 Backup，虚拟 IP 均为 192.168.1.254',
-        'PC1 能 ping 通虚拟网关 192.168.1.254（流量经 Master R1）',
-        'R1 的 GE0/0 shutdown 后重新选举，R2 变为 Master，PC1 仍能 ping 通 192.168.1.254（故障切换生效）'
+      [
+        "R1",
+        "GE0/1",
+        "R2",
+        "GE0/1"
       ]
-    },
-    {
-      id: 11,
-      name: 'IPv6 双栈端到端转发实验',
-      devices: [
-        { model: 'PC', name: 'PC1', x: 110, y: 360 },
-        { model: 'MSR36-20', name: 'R1', x: 360, y: 130 },
-        { model: 'MSR36-20', name: 'R2', x: 360, y: 560 },
-        { model: 'PC', name: 'PC2', x: 600, y: 360 }
+    ],
+    "config": [
+      {
+        "dev": "PC1",
+        "cmds": [
+          "set ip 192.168.1.10 255.255.255.0 192.168.1.254"
+        ]
+      },
+      {
+        "dev": "R1",
+        "cmds": [
+          "sysname R1",
+          "system-view",
+          "interface GE0/0",
+          "ip address 192.168.1.1 255.255.255.0",
+          "vrrp vrid 1 virtual-ip 192.168.1.254",
+          "vrrp vrid 1 priority 120",
+          "quit",
+          "interface GE0/1",
+          "ip address 12.1.1.1 255.255.255.252",
+          "quit",
+          "return"
+        ]
+      },
+      {
+        "dev": "R2",
+        "cmds": [
+          "sysname R2",
+          "system-view",
+          "interface GE0/0",
+          "ip address 192.168.1.2 255.255.255.0",
+          "vrrp vrid 1 virtual-ip 192.168.1.254",
+          "vrrp vrid 1 priority 100",
+          "quit",
+          "interface GE0/1",
+          "ip address 12.1.1.2 255.255.255.252",
+          "quit",
+          "return"
+        ]
+      }
+    ],
+    "goal": [
+      "理解 VRRP 的作用：把多台路由器组成一个虚拟网关，PC 只需把网关指向虚拟 IP",
+      "掌握 VRRP 主备选举：优先级高者成为 Master 转发流量，其余为 Backup 待命",
+      "体会故障切换：Master 接口 down 后 Backup 自动接管虚拟 IP，业务不中断"
+    ],
+    "steps": [
+      {
+        "text": "观察拓扑：PC1 通过 SW 接入 R1、R2 的双网关，R1 与 R2 还直连；通过 VRRP 提供虚拟网关 192.168.1.254。",
+        "cmds": [],
+        "verify": "本步骤为观察或说明，无需在设备终端输入命令。"
+      },
+      {
+        "text": "配置 PC1 地址，网关指向虚拟 IP。",
+        "device": "PC1",
+        "cmds": [
+          "set ip 192.168.1.10 255.255.255.0 192.168.1.254"
+        ],
+        "verify": ""
+      },
+      {
+        "text": "在 R1 的 GE0/0 配置实地址与 VRRP，优先级 120；GE0/1 配置互联地址。",
+        "device": "R1",
+        "cmds": [
+          "system-view",
+          "interface GE0/0",
+          "ip address 192.168.1.1 255.255.255.0",
+          "vrrp vrid 1 virtual-ip 192.168.1.254",
+          "vrrp vrid 1 priority 120",
+          "quit",
+          "interface GE0/1",
+          "ip address 12.1.1.1 255.255.255.252",
+          "return"
+        ],
+        "verify": "display vrrp 中 R1 应为 Master。"
+      },
+      {
+        "text": "在 R2 的 GE0/0 配置实地址与 VRRP，优先级 100；GE0/1 配置互联地址。",
+        "device": "R2",
+        "cmds": [
+          "system-view",
+          "interface GE0/0",
+          "ip address 192.168.1.2 255.255.255.0",
+          "vrrp vrid 1 virtual-ip 192.168.1.254",
+          "vrrp vrid 1 priority 100",
+          "quit",
+          "interface GE0/1",
+          "ip address 12.1.1.2 255.255.255.252",
+          "return"
+        ],
+        "verify": ""
+      },
+      {
+        "text": "在 R1 上查看 VRRP 状态。",
+        "device": "R1",
+        "cmds": [
+          "display vrrp"
+        ],
+        "verify": "R1 应为 Master。"
+      },
+      {
+        "text": "在 R2 上查看 VRRP 状态。",
+        "device": "R2",
+        "cmds": [
+          "display vrrp"
+        ],
+        "verify": "R2 应为 Backup。"
+      },
+      {
+        "text": "在 PC1 上 ping 192.168.1.254，验证虚拟网关可达。",
+        "device": "PC1",
+        "cmds": [
+          "ping 192.168.1.254"
+        ],
+        "verify": "应能 ping 通。"
+      },
+      {
+        "text": "在 R1 上关闭 GE0/0 模拟主设备故障，观察 R2 接管虚拟网关。",
+        "device": "R1",
+        "cmds": [
+          "system-view",
+          "interface GE0/0",
+          "shutdown",
+          "return"
+        ],
+        "verify": "再次 display vrrp，R2 应成为 Master；PC1 仍能 ping 通 192.168.1.254。"
+      }
+    ],
+    "expected": [
+      "display vrrp 中 R1 为 Master、R2 为 Backup，虚拟 IP 均为 192.168.1.254",
+      "PC1 能 ping 通虚拟网关 192.168.1.254（流量经 Master R1）",
+      "R1 的 GE0/0 shutdown 后重新选举，R2 变为 Master，PC1 仍能 ping 通 192.168.1.254（故障切换生效）"
+    ]
+  },
+  {
+    "id": 11,
+    "name": "IPv6 双栈端到端转发实验",
+    "devices": [
+      {
+        "model": "PC",
+        "name": "PC1",
+        "x": 110,
+        "y": 360
+      },
+      {
+        "model": "MSR36-20",
+        "name": "R1",
+        "x": 360,
+        "y": 130
+      },
+      {
+        "model": "MSR36-20",
+        "name": "R2",
+        "x": 360,
+        "y": 560
+      },
+      {
+        "model": "PC",
+        "name": "PC2",
+        "x": 600,
+        "y": 360
+      }
+    ],
+    "links": [
+      [
+        "PC1",
+        "GE0/1",
+        "R1",
+        "GE0/0"
       ],
-      links: [
-        ['PC1', 'GE0/1', 'R1', 'GE0/0'],
-        ['R1', 'GE0/1', 'R2', 'GE0/1'],
-        ['R2', 'GE0/0', 'PC2', 'GE0/1']
+      [
+        "R1",
+        "GE0/1",
+        "R2",
+        "GE0/1"
       ],
-      config: [
-        { dev: 'PC1', cmds: ['set ip 192.168.1.10 255.255.255.0 192.168.1.1', 'set ipv6 2001:db8:1::10/64 2001:db8:1::1'] },
-        { dev: 'PC2', cmds: ['set ip 192.168.2.20 255.255.255.0 192.168.2.1', 'set ipv6 2001:db8:2::20/64 2001:db8:2::1'] },
-        { dev: 'R1', cmds: ['sysname R1', 'system-view', 'ipv6',
-          'interface GE0/0', 'ip address 192.168.1.1 255.255.255.0', 'ipv6 address 2001:db8:1::1/64', 'quit',
-          'interface GE0/1', 'ip address 10.0.12.1 255.255.255.0', 'ipv6 address 2001:db8:12::1/64', 'quit',
-          'ip route-static 192.168.2.0 24 10.0.12.2',
-          'ipv6 route-static 2001:db8:2:: 64 2001:db8:12::2', 'return'] },
-        { dev: 'R2', cmds: ['sysname R2', 'system-view', 'ipv6',
-          'interface GE0/1', 'ip address 10.0.12.2 255.255.255.0', 'ipv6 address 2001:db8:12::2/64', 'quit',
-          'interface GE0/0', 'ip address 192.168.2.1 255.255.255.0', 'ipv6 address 2001:db8:2::1/64', 'quit',
-          'ip route-static 192.168.1.0 24 10.0.12.1',
-          'ipv6 route-static 2001:db8:1:: 64 2001:db8:12::1', 'return'] }
-      ],
-      goal: [
-        '理解 IPv6 双栈：同一链路同时承载 IPv4 与 IPv6，两个地址族互不干扰',
-        '掌握接口 IPv6 地址配置（ipv6 address addr/prefix）与 IPv6 静态路由（ipv6 route-static）',
-        '通过 ping 与 ping6 验证两个地址族都能跨网段互通'
-      ],
-      steps: [
-        '为 R1、R2 互联口 GE0/1 配置 IPv4（10.0.12.0/24）与 IPv6（2001:db8:12::/64）地址',
-        '为 R1 GE0/0、R2 GE0/0 配置各自局域网 IPv4/IPv6 地址，并将 PC 网关指向路由器对应地址',
-        '在两台路由器上互指 IPv4 静态路由与 IPv6 静态路由（下一跳指向对端互联口地址）',
-        '用 display ipv6 routing-table 查看 IPv6 路由，确认出现 Static 条目',
-        '在 PC1 上分别执行 ping 192.168.2.20 与 ping6 2001:db8:2::20，验证双栈互通'
-      ],
-      expected: [
-        'display ipv6 routing-table 中出现目的网段 2001:db8:2::/64 的 Static 路由',
-        'PC1 能 ping 通 PC2 的 IPv4 地址 192.168.2.20',
-        'PC1 能 ping6 通 PC2 的 IPv6 地址 2001:db8:2::20（双栈均互通）'
+      [
+        "R2",
+        "GE0/0",
+        "PC2",
+        "GE0/1"
       ]
-    },
-    {
-      id: 12,
-      name: 'Telnet 远程登录实验',
-      devices: [
-        { model: 'PC', name: 'PC1', x: 180, y: 340 },
-        { model: 'MSR36-20', name: 'R1', x: 460, y: 340 }
-      ],
-      links: [
-        ['PC1', 'GE0/1', 'R1', 'GE0/0']
-      ],
-      config: [
-        { dev: 'PC1', cmds: ['set ip 192.168.1.10 255.255.255.0 192.168.1.1'] },
-        { dev: 'R1', cmds: [
-          'sysname R1', 'system-view',
-          'interface GE0/0', 'ip address 192.168.1.1 255.255.255.0', 'quit',
-          'telnet server enable',
-          'user-interface vty 0 4',
-          'authentication-mode password',
-          'set authentication password simple 123456',
-          'protocol inbound telnet',
-          'quit', 'return'
-        ] }
-      ],
-      goal: [
-        '掌握 telnet server enable 与 VTY 用户界面基础配置',
-        '理解 authentication-mode password 与 protocol inbound telnet 的作用',
-        '在 PC 上通过 telnet 登录网络设备并验证远程命令行可用'
-      ],
-      steps: [
-        '在 PC1 终端执行 telnet 192.168.1.1，观察 Trying 与 Connected 提示',
-        '在 Password 提示处输入 123456，进入 R1 的用户视图',
-        '在远端会话中执行 display current-configuration | include telnet 查看服务配置',
-        '在 R1 上执行 display users 查看当前 VTY 登录会话',
-        '执行 quit 断开远程连接，返回 PC1 本地命令行'
-      ],
-      expected: [
-        'PC1 能 ping 通 192.168.1.1',
-        'telnet 登录时要求输入密码，输入 123456 后进入 <R1>',
-        '登录成功后可在 PC1 终端中远程执行 R1 命令，display users 能看到 VTY 会话'
+    ],
+    "config": [
+      {
+        "dev": "PC1",
+        "cmds": [
+          "set ip 192.168.1.10 255.255.255.0 192.168.1.1",
+          "set ipv6 2001:db8:1::10/64 2001:db8:1::1"
+        ]
+      },
+      {
+        "dev": "PC2",
+        "cmds": [
+          "set ip 192.168.2.20 255.255.255.0 192.168.2.1",
+          "set ipv6 2001:db8:2::20/64 2001:db8:2::1"
+        ]
+      },
+      {
+        "dev": "R1",
+        "cmds": [
+          "sysname R1",
+          "system-view",
+          "ipv6",
+          "interface GE0/0",
+          "ip address 192.168.1.1 255.255.255.0",
+          "ipv6 address 2001:db8:1::1/64",
+          "quit",
+          "interface GE0/1",
+          "ip address 10.0.12.1 255.255.255.0",
+          "ipv6 address 2001:db8:12::1/64",
+          "quit",
+          "ip route-static 192.168.2.0 24 10.0.12.2",
+          "ipv6 route-static 2001:db8:2:: 64 2001:db8:12::2",
+          "return"
+        ]
+      },
+      {
+        "dev": "R2",
+        "cmds": [
+          "sysname R2",
+          "system-view",
+          "ipv6",
+          "interface GE0/1",
+          "ip address 10.0.12.2 255.255.255.0",
+          "ipv6 address 2001:db8:12::2/64",
+          "quit",
+          "interface GE0/0",
+          "ip address 192.168.2.1 255.255.255.0",
+          "ipv6 address 2001:db8:2::1/64",
+          "quit",
+          "ip route-static 192.168.1.0 24 10.0.12.1",
+          "ipv6 route-static 2001:db8:1:: 64 2001:db8:12::1",
+          "return"
+        ]
+      }
+    ],
+    "goal": [
+      "理解 IPv6 双栈：同一链路同时承载 IPv4 与 IPv6，两个地址族互不干扰",
+      "掌握接口 IPv6 地址配置（ipv6 address addr/prefix）与 IPv6 静态路由（ipv6 route-static）",
+      "通过 ping 与 ping6 验证两个地址族都能跨网段互通"
+    ],
+    "steps": [
+      {
+        "text": "观察拓扑：PC1—R1—R2—PC2；同时配置 IPv4 与 IPv6 并互指静态路由，验证双栈端到端转发。",
+        "cmds": [],
+        "verify": "本步骤为观察或说明，无需在设备终端输入命令。"
+      },
+      {
+        "text": "配置 PC1 的 IPv4 与 IPv6 地址及网关。",
+        "device": "PC1",
+        "cmds": [
+          "set ip 192.168.1.10 255.255.255.0 192.168.1.1",
+          "set ipv6 2001:db8:1::10/64 2001:db8:1::1"
+        ],
+        "verify": ""
+      },
+      {
+        "text": "配置 PC2 的 IPv4 与 IPv6 地址及网关。",
+        "device": "PC2",
+        "cmds": [
+          "set ip 192.168.2.20 255.255.255.0 192.168.2.1",
+          "set ipv6 2001:db8:2::20/64 2001:db8:2::1"
+        ],
+        "verify": ""
+      },
+      {
+        "text": "在 R1 上启用 IPv6，配置 GE0/0、GE0/1 的 IPv4/IPv6 地址，并配置 IPv4/IPv6 静态路由。",
+        "device": "R1",
+        "cmds": [
+          "system-view",
+          "ipv6",
+          "interface GE0/0",
+          "ip address 192.168.1.1 255.255.255.0",
+          "ipv6 address 2001:db8:1::1/64",
+          "quit",
+          "interface GE0/1",
+          "ip address 10.0.12.1 255.255.255.0",
+          "ipv6 address 2001:db8:12::1/64",
+          "quit",
+          "ip route-static 192.168.2.0 24 10.0.12.2",
+          "ipv6 route-static 2001:db8:2:: 64 2001:db8:12::2",
+          "return"
+        ],
+        "verify": ""
+      },
+      {
+        "text": "在 R2 上启用 IPv6，配置 GE0/1、GE0/0 的 IPv4/IPv6 地址，并配置 IPv4/IPv6 静态路由。",
+        "device": "R2",
+        "cmds": [
+          "system-view",
+          "ipv6",
+          "interface GE0/1",
+          "ip address 10.0.12.2 255.255.255.0",
+          "ipv6 address 2001:db8:12::2/64",
+          "quit",
+          "interface GE0/0",
+          "ip address 192.168.2.1 255.255.255.0",
+          "ipv6 address 2001:db8:2::1/64",
+          "quit",
+          "ip route-static 192.168.1.0 24 10.0.12.1",
+          "ipv6 route-static 2001:db8:1:: 64 2001:db8:12::1",
+          "return"
+        ],
+        "verify": ""
+      },
+      {
+        "text": "在 R1 上查看 IPv6 路由表。",
+        "device": "R1",
+        "cmds": [
+          "display ipv6 routing-table"
+        ],
+        "verify": "应出现到 2001:db8:2::/64 的 Static 路由。"
+      },
+      {
+        "text": "在 R2 上查看 IPv6 路由表。",
+        "device": "R2",
+        "cmds": [
+          "display ipv6 routing-table"
+        ],
+        "verify": "应出现到 2001:db8:1::/64 的 Static 路由。"
+      },
+      {
+        "text": "在 PC1 上分别验证 IPv4 与 IPv6 连通性。",
+        "device": "PC1",
+        "cmds": [
+          "ping 192.168.2.20",
+          "ping6 2001:db8:2::20"
+        ],
+        "verify": "两者都应 ping 通。"
+      }
+    ],
+    "expected": [
+      "display ipv6 routing-table 中出现目的网段 2001:db8:2::/64 的 Static 路由",
+      "PC1 能 ping 通 PC2 的 IPv4 地址 192.168.2.20",
+      "PC1 能 ping6 通 PC2 的 IPv6 地址 2001:db8:2::20（双栈均互通）"
+    ]
+  },
+  {
+    "id": 12,
+    "name": "Telnet 远程登录实验",
+    "devices": [
+      {
+        "model": "PC",
+        "name": "PC1",
+        "x": 180,
+        "y": 340
+      },
+      {
+        "model": "MSR36-20",
+        "name": "R1",
+        "x": 460,
+        "y": 340
+      }
+    ],
+    "links": [
+      [
+        "PC1",
+        "GE0/1",
+        "R1",
+        "GE0/0"
       ]
-    },
-    {
-      id: 13,
-      name: 'SSH 安全登录实验',
-      devices: [
-        { model: 'PC', name: 'PC1', x: 180, y: 340 },
-        { model: 'MSR36-20', name: 'R1', x: 460, y: 340 }
-      ],
-      links: [
-        ['PC1', 'GE0/1', 'R1', 'GE0/0']
-      ],
-      config: [
-        { dev: 'PC1', cmds: ['set ip 192.168.1.10 255.255.255.0 192.168.1.1'] },
-        { dev: 'R1', cmds: [
-          'sysname R1', 'system-view',
-          'interface GE0/0', 'ip address 192.168.1.1 255.255.255.0', 'quit',
-          'public-key local create rsa',
-          'ssh server enable',
-          'user-interface vty 0 4',
-          'authentication-mode password',
-          'set authentication password simple 123456',
-          'protocol inbound ssh',
-          'quit', 'return'
-        ] }
-      ],
-      goal: [
-        '掌握 SSH 服务端启用与 RSA 本地密钥对配置',
-        '理解 protocol inbound ssh 对 VTY 接入协议的限制',
-        '在 PC 上使用 ssh 命令安全登录网络设备并查看会话'
-      ],
-      steps: [
-        '在 R1 上执行 display ssh server status 检查 SSH 服务已开启',
-        '在 PC1 终端执行 ssh admin@192.168.1.1，观察 SSH 连接提示',
-        '在 Password 提示处输入 123456，进入 R1 的用户视图',
-        '在 R1 上执行 display ssh server session 查看 SSH 会话',
-        '执行 quit 断开 SSH 连接，返回 PC1 本地命令行'
-      ],
-      expected: [
-        'PC1 能 ping 通 192.168.1.1',
-        'ssh 登录时要求输入密码，输入 123456 后进入 <R1>',
-        'display ssh server session 能看到来自 PC1 地址 192.168.1.10 的会话'
+    ],
+    "config": [
+      {
+        "dev": "PC1",
+        "cmds": [
+          "set ip 192.168.1.10 255.255.255.0 192.168.1.1"
+        ]
+      },
+      {
+        "dev": "R1",
+        "cmds": [
+          "sysname R1",
+          "system-view",
+          "interface GE0/0",
+          "ip address 192.168.1.1 255.255.255.0",
+          "quit",
+          "telnet server enable",
+          "user-interface vty 0 4",
+          "authentication-mode password",
+          "set authentication password simple 123456",
+          "protocol inbound telnet",
+          "quit",
+          "return"
+        ]
+      }
+    ],
+    "goal": [
+      "掌握 telnet server enable 与 VTY 用户界面基础配置",
+      "理解 authentication-mode password 与 protocol inbound telnet 的作用",
+      "在 PC 上通过 telnet 登录网络设备并验证远程命令行可用"
+    ],
+    "steps": [
+      {
+        "text": "观察拓扑：PC1 直连 R1 的 GE0/0；先在 R1 上开启 Telnet 服务并配置 VTY 认证，再从 PC1 登录。",
+        "cmds": [],
+        "verify": "本步骤为观察或说明，无需在设备终端输入命令。"
+      },
+      {
+        "text": "配置 PC1 地址与网关。",
+        "device": "PC1",
+        "cmds": [
+          "set ip 192.168.1.10 255.255.255.0 192.168.1.1"
+        ],
+        "verify": ""
+      },
+      {
+        "text": "在 R1 的 GE0/0 配置管理地址。",
+        "device": "R1",
+        "cmds": [
+          "system-view",
+          "interface GE0/0",
+          "ip address 192.168.1.1 255.255.255.0",
+          "return"
+        ],
+        "verify": ""
+      },
+      {
+        "text": "在 R1 上开启 telnet server，并配置 VTY 0 4 使用 password 认证、仅允许 telnet 接入。",
+        "device": "R1",
+        "cmds": [
+          "system-view",
+          "telnet server enable",
+          "user-interface vty 0 4",
+          "authentication-mode password",
+          "set authentication password simple 123456",
+          "protocol inbound telnet",
+          "return"
+        ],
+        "verify": "display current-configuration 中应能看到 VTY 配置。"
+      },
+      {
+        "text": "在 PC1 上先验证到 R1 管理地址可达。",
+        "device": "PC1",
+        "cmds": [
+          "ping 192.168.1.1"
+        ],
+        "verify": "应能 ping 通。"
+      },
+      {
+        "text": "在 PC1 终端发起 Telnet 登录：先执行 telnet 192.168.1.1，出现 Password 提示后输入 123456。",
+        "device": "PC1",
+        "cmds": [
+          "telnet 192.168.1.1",
+          "123456"
+        ],
+        "verify": "应进入 <R1> 远端命令行。"
+      },
+      {
+        "text": "在远端会话中执行 display users 查看登录会话，再执行 quit 断开连接。",
+        "device": "PC1",
+        "cmds": [
+          "display users",
+          "quit"
+        ],
+        "verify": "display users 显示来自 192.168.1.10 的 VTY 会话；quit 后回到 PC1>。"
+      }
+    ],
+    "expected": [
+      "PC1 能 ping 通 192.168.1.1",
+      "telnet 登录时要求输入密码，输入 123456 后进入 <R1>",
+      "登录成功后可在 PC1 终端中远程执行 R1 命令，display users 能看到 VTY 会话"
+    ]
+  },
+  {
+    "id": 13,
+    "name": "SSH 安全登录实验",
+    "devices": [
+      {
+        "model": "PC",
+        "name": "PC1",
+        "x": 180,
+        "y": 340
+      },
+      {
+        "model": "MSR36-20",
+        "name": "R1",
+        "x": 460,
+        "y": 340
+      }
+    ],
+    "links": [
+      [
+        "PC1",
+        "GE0/1",
+        "R1",
+        "GE0/0"
       ]
-    },
-    {
-      id: 14,
-      name: '基本 ACL 限制 VTY 登录实验',
-      devices: [
-        { model: 'PC', name: 'PC1', x: 120, y: 340 },
-        { model: 'MSR36-20', name: 'R1', x: 400, y: 340 },
-        { model: 'PC', name: 'PC2', x: 700, y: 340 }
+    ],
+    "config": [
+      {
+        "dev": "PC1",
+        "cmds": [
+          "set ip 192.168.1.10 255.255.255.0 192.168.1.1"
+        ]
+      },
+      {
+        "dev": "R1",
+        "cmds": [
+          "sysname R1",
+          "system-view",
+          "interface GE0/0",
+          "ip address 192.168.1.1 255.255.255.0",
+          "quit",
+          "public-key local create rsa",
+          "ssh server enable",
+          "user-interface vty 0 4",
+          "authentication-mode password",
+          "set authentication password simple 123456",
+          "protocol inbound ssh",
+          "quit",
+          "return"
+        ]
+      }
+    ],
+    "goal": [
+      "掌握 SSH 服务端启用与 RSA 本地密钥对配置",
+      "理解 protocol inbound ssh 对 VTY 接入协议的限制",
+      "在 PC 上使用 ssh 命令安全登录网络设备并查看会话"
+    ],
+    "steps": [
+      {
+        "text": "观察拓扑：PC1 直连 R1 的 GE0/0；先在 R1 上生成 RSA 密钥并开启 SSH 服务，再从 PC1 安全登录。",
+        "cmds": [],
+        "verify": "本步骤为观察或说明，无需在设备终端输入命令。"
+      },
+      {
+        "text": "配置 PC1 地址与网关。",
+        "device": "PC1",
+        "cmds": [
+          "set ip 192.168.1.10 255.255.255.0 192.168.1.1"
+        ],
+        "verify": ""
+      },
+      {
+        "text": "在 R1 的 GE0/0 配置管理地址。",
+        "device": "R1",
+        "cmds": [
+          "system-view",
+          "interface GE0/0",
+          "ip address 192.168.1.1 255.255.255.0",
+          "return"
+        ],
+        "verify": ""
+      },
+      {
+        "text": "在 R1 上创建 RSA 本地密钥对并开启 ssh server。",
+        "device": "R1",
+        "cmds": [
+          "system-view",
+          "public-key local create rsa",
+          "ssh server enable",
+          "return"
+        ],
+        "verify": "display ssh server status 应显示服务已开启。"
+      },
+      {
+        "text": "在 R1 上配置 VTY 0 4 使用 password 认证、仅允许 ssh 接入。",
+        "device": "R1",
+        "cmds": [
+          "system-view",
+          "user-interface vty 0 4",
+          "authentication-mode password",
+          "set authentication password simple 123456",
+          "protocol inbound ssh",
+          "return"
+        ],
+        "verify": ""
+      },
+      {
+        "text": "在 PC1 上执行 ssh admin@192.168.1.1，出现 Password 提示后输入 123456。",
+        "device": "PC1",
+        "cmds": [
+          "ssh admin@192.168.1.1",
+          "123456"
+        ],
+        "verify": "应进入 <R1> 远端命令行。"
+      },
+      {
+        "text": "在远端会话中执行 display ssh server session 查看 SSH 会话，再执行 quit 断开连接。",
+        "device": "PC1",
+        "cmds": [
+          "display ssh server session",
+          "quit"
+        ],
+        "verify": "应显示来自 192.168.1.10 的 SSH 会话；quit 后回到 PC1>。"
+      }
+    ],
+    "expected": [
+      "PC1 能 ping 通 192.168.1.1",
+      "ssh 登录时要求输入密码，输入 123456 后进入 <R1>",
+      "display ssh server session 能看到来自 PC1 地址 192.168.1.10 的会话"
+    ]
+  },
+  {
+    "id": 14,
+    "name": "基本 ACL 限制 VTY 登录实验",
+    "devices": [
+      {
+        "model": "PC",
+        "name": "PC1",
+        "x": 120,
+        "y": 340
+      },
+      {
+        "model": "MSR36-20",
+        "name": "R1",
+        "x": 400,
+        "y": 340
+      },
+      {
+        "model": "PC",
+        "name": "PC2",
+        "x": 700,
+        "y": 340
+      }
+    ],
+    "links": [
+      [
+        "PC1",
+        "GE0/1",
+        "R1",
+        "GE0/0"
       ],
-      links: [
-        ['PC1', 'GE0/1', 'R1', 'GE0/0'],
-        ['PC2', 'GE0/1', 'R1', 'GE0/1']
-      ],
-      config: [
-        { dev: 'PC1', cmds: ['set ip 192.168.1.10 255.255.255.0 192.168.1.1'] },
-        { dev: 'PC2', cmds: ['set ip 192.168.2.20 255.255.255.0 192.168.2.1'] },
-        { dev: 'R1', cmds: [
-          'sysname R1', 'system-view',
-          'interface GE0/0', 'ip address 192.168.1.1 255.255.255.0', 'quit',
-          'interface GE0/1', 'ip address 192.168.2.1 255.255.255.0', 'quit',
-          'telnet server enable',
-          'acl basic 2000',
-          'rule 5 permit source 192.168.1.10 0',
-          'rule 10 deny source any',
-          'quit',
-          'user-interface vty 0 4',
-          'authentication-mode password',
-          'set authentication password simple 123456',
-          'protocol inbound telnet',
-          'acl 2000 inbound',
-          'quit', 'return'
-        ] }
-      ],
-      goal: [
-        '掌握基本 ACL 按源地址匹配报文的规则写法',
-        '理解 VTY 登录 ACL 的白名单模型：只有命中 permit 的来源才允许登录',
-        '通过两台 PC 的对比验证 ACL 对远程登录的控制效果'
-      ],
-      steps: [
-        '在 R1 上执行 display acl 2000 检查规则，确认仅允许源地址 192.168.1.10',
-        '在 PC1 上执行 telnet 192.168.1.1，输入密码 123456，验证可以登录',
-        '断开 PC1 连接后切换到 PC2，执行 telnet 192.168.1.1',
-        '观察 PC2 登录被 ACL 拒绝，无法进入认证阶段',
-        '在 R1 的 VTY 视图下执行 undo acl 2000 inbound，再测试 PC2 可正常登录'
-      ],
-      expected: [
-        'PC1 的 telnet 登录成功，PC2 的 telnet 登录被拒绝',
-        'display acl 2000 中能看到 rule 5 permit source 192.168.1.10 0 与 rule 10 deny',
-        '取消 VTY ACL 后 PC2 可以正常 telnet 登录'
+      [
+        "PC2",
+        "GE0/1",
+        "R1",
+        "GE0/1"
       ]
-    },
-    {
-      id: 15,
-      name: '高级 ACL 业务流量过滤实验',
-      devices: [
-        { model: 'PC', name: 'PC1', x: 120, y: 340 },
-        { model: 'MSR36-20', name: 'R1', x: 400, y: 340 },
-        { model: 'PC', name: 'PC2', x: 700, y: 340 }
+    ],
+    "config": [
+      {
+        "dev": "PC1",
+        "cmds": [
+          "set ip 192.168.1.10 255.255.255.0 192.168.1.1"
+        ]
+      },
+      {
+        "dev": "PC2",
+        "cmds": [
+          "set ip 192.168.2.20 255.255.255.0 192.168.2.1"
+        ]
+      },
+      {
+        "dev": "R1",
+        "cmds": [
+          "sysname R1",
+          "system-view",
+          "interface GE0/0",
+          "ip address 192.168.1.1 255.255.255.0",
+          "quit",
+          "interface GE0/1",
+          "ip address 192.168.2.1 255.255.255.0",
+          "quit",
+          "telnet server enable",
+          "acl basic 2000",
+          "rule 5 permit source 192.168.1.10 0",
+          "rule 10 deny source any",
+          "quit",
+          "user-interface vty 0 4",
+          "authentication-mode password",
+          "set authentication password simple 123456",
+          "protocol inbound telnet",
+          "acl 2000 inbound",
+          "quit",
+          "return"
+        ]
+      }
+    ],
+    "goal": [
+      "掌握基本 ACL 按源地址匹配报文的规则写法",
+      "理解 VTY 登录 ACL 的白名单模型：只有命中 permit 的来源才允许登录",
+      "通过两台 PC 的对比验证 ACL 对远程登录的控制效果"
+    ],
+    "steps": [
+      {
+        "text": "观察拓扑：PC1（192.168.1.10）与 PC2（192.168.2.20）分别接 R1 的两个接口；用基本 ACL 只允许 PC1 登录 R1。",
+        "cmds": [],
+        "verify": "本步骤为观察或说明，无需在设备终端输入命令。"
+      },
+      {
+        "text": "配置 PC1 地址与网关。",
+        "device": "PC1",
+        "cmds": [
+          "set ip 192.168.1.10 255.255.255.0 192.168.1.1"
+        ],
+        "verify": ""
+      },
+      {
+        "text": "配置 PC2 地址与网关。",
+        "device": "PC2",
+        "cmds": [
+          "set ip 192.168.2.20 255.255.255.0 192.168.2.1"
+        ],
+        "verify": ""
+      },
+      {
+        "text": "在 R1 上配置 GE0/0、GE0/1 的地址。",
+        "device": "R1",
+        "cmds": [
+          "system-view",
+          "interface GE0/0",
+          "ip address 192.168.1.1 255.255.255.0",
+          "quit",
+          "interface GE0/1",
+          "ip address 192.168.2.1 255.255.255.0",
+          "return"
+        ],
+        "verify": ""
+      },
+      {
+        "text": "在 R1 上开启 telnet server，并配置 VTY password 认证。",
+        "device": "R1",
+        "cmds": [
+          "system-view",
+          "telnet server enable",
+          "user-interface vty 0 4",
+          "authentication-mode password",
+          "set authentication password simple 123456",
+          "protocol inbound telnet",
+          "return"
+        ],
+        "verify": ""
+      },
+      {
+        "text": "在 R1 上创建基本 ACL 2000：精确允许 192.168.1.10，拒绝其他所有源地址。",
+        "device": "R1",
+        "cmds": [
+          "system-view",
+          "acl basic 2000",
+          "rule 5 permit source 192.168.1.10 0",
+          "rule 10 deny source any",
+          "return"
+        ],
+        "verify": "display acl 2000 应显示两条规则。"
+      },
+      {
+        "text": "在 R1 的 VTY 视图下把 ACL 2000 应用到 inbound 方向，实现登录白名单。",
+        "device": "R1",
+        "cmds": [
+          "system-view",
+          "user-interface vty 0 4",
+          "acl 2000 inbound",
+          "return"
+        ],
+        "verify": "VTY 登录采用白名单：只有命中 permit 的源地址可登录。"
+      },
+      {
+        "text": "在 PC1 上 telnet 192.168.1.1 并输入密码 123456，验证允许登录。",
+        "device": "PC1",
+        "cmds": [
+          "telnet 192.168.1.1",
+          "123456"
+        ],
+        "verify": "应进入 <R1>；随后 quit 断开。"
+      },
+      {
+        "text": "在 PC2 上 telnet 192.168.1.1，观察被 ACL 拒绝，无法进入认证阶段。",
+        "device": "PC2",
+        "cmds": [
+          "telnet 192.168.1.1"
+        ],
+        "verify": "连接应被拒绝。"
+      },
+      {
+        "text": "在 R1 上撤销 VTY 的 ACL 引用，再测试 PC2 可正常登录。",
+        "device": "R1",
+        "cmds": [
+          "system-view",
+          "user-interface vty 0 4",
+          "undo acl 2000 inbound",
+          "return"
+        ],
+        "verify": "PC2 再次 telnet 并输入 123456 应能登录。"
+      }
+    ],
+    "expected": [
+      "PC1 的 telnet 登录成功，PC2 的 telnet 登录被拒绝",
+      "display acl 2000 中能看到 rule 5 permit source 192.168.1.10 0 与 rule 10 deny",
+      "取消 VTY ACL 后 PC2 可以正常 telnet 登录"
+    ]
+  },
+  {
+    "id": 15,
+    "name": "高级 ACL 业务流量过滤实验",
+    "devices": [
+      {
+        "model": "PC",
+        "name": "PC1",
+        "x": 120,
+        "y": 340
+      },
+      {
+        "model": "MSR36-20",
+        "name": "R1",
+        "x": 400,
+        "y": 340
+      },
+      {
+        "model": "PC",
+        "name": "PC2",
+        "x": 700,
+        "y": 340
+      }
+    ],
+    "links": [
+      [
+        "PC1",
+        "GE0/1",
+        "R1",
+        "GE0/0"
       ],
-      links: [
-        ['PC1', 'GE0/1', 'R1', 'GE0/0'],
-        ['PC2', 'GE0/1', 'R1', 'GE0/1']
-      ],
-      config: [
-        { dev: 'PC1', cmds: ['set ip 192.168.1.10 255.255.255.0 192.168.1.1'] },
-        { dev: 'PC2', cmds: ['set ip 192.168.2.20 255.255.255.0 192.168.2.1'] },
-        { dev: 'R1', cmds: [
-          'sysname R1', 'system-view',
-          'interface GE0/0', 'ip address 192.168.1.1 255.255.255.0', 'quit',
-          'interface GE0/1', 'ip address 192.168.2.1 255.255.255.0', 'quit',
-          'telnet server enable',
-          'user-interface vty 0 4',
-          'authentication-mode password',
-          'set authentication password simple 123456',
-          'protocol inbound telnet',
-          'quit',
-          'acl advanced 3000',
-          'rule 5 deny tcp source 192.168.1.10 0 destination 192.168.1.1 0 destination-port eq 23',
-          'rule 10 permit ip',
-          'quit',
-          'interface GE0/0',
-          'packet-filter 3000 inbound',
-          'quit', 'return'
-        ] }
-      ],
-      goal: [
-        '掌握高级 ACL 同时匹配协议、源地址、目的地址和目的端口的写法',
-        '理解 packet-filter 在接口入方向对业务流量进行过滤',
-        '通过 telnet 对比验证 ACL 对指定服务的控制效果'
-      ],
-      steps: [
-        '在 R1 上执行 display acl 3000，确认拒绝 PC1 到 192.168.1.1 的 TCP 23 端口流量，并允许其他 IP 报文',
-        '在 PC1 上执行 telnet 192.168.1.1，观察连接被 ACL 拒绝',
-        '在 PC1 上执行 ping 192.168.1.1，验证其他 IP 流量仍被 permit ip 放行',
-        '切换到 PC2 执行 telnet 192.168.1.1，输入密码 123456，验证其他源地址不受影响',
-        '在 R1 的 GE0/0 接口视图下执行 undo packet-filter 3000 inbound，再测试 PC1 可正常 telnet 登录'
-      ],
-      expected: [
-        '应用 ACL 后 PC1 无法 telnet 到 192.168.1.1，但 ping 192.168.1.1 仍成功',
-        'PC2 仍能 telnet 到 192.168.1.1，说明 ACL 只过滤指定源地址与服务',
-        '取消接口 packet-filter 后 PC1 能正常 telnet 登录'
+      [
+        "PC2",
+        "GE0/1",
+        "R1",
+        "GE0/1"
       ]
-    }
-  ];
+    ],
+    "config": [
+      {
+        "dev": "PC1",
+        "cmds": [
+          "set ip 192.168.1.10 255.255.255.0 192.168.1.1"
+        ]
+      },
+      {
+        "dev": "PC2",
+        "cmds": [
+          "set ip 192.168.2.20 255.255.255.0 192.168.2.1"
+        ]
+      },
+      {
+        "dev": "R1",
+        "cmds": [
+          "sysname R1",
+          "system-view",
+          "interface GE0/0",
+          "ip address 192.168.1.1 255.255.255.0",
+          "quit",
+          "interface GE0/1",
+          "ip address 192.168.2.1 255.255.255.0",
+          "quit",
+          "telnet server enable",
+          "user-interface vty 0 4",
+          "authentication-mode password",
+          "set authentication password simple 123456",
+          "protocol inbound telnet",
+          "quit",
+          "acl advanced 3000",
+          "rule 5 deny tcp source 192.168.1.10 0 destination 192.168.1.1 0 destination-port eq 23",
+          "rule 10 permit ip",
+          "quit",
+          "interface GE0/0",
+          "packet-filter 3000 inbound",
+          "quit",
+          "return"
+        ]
+      }
+    ],
+    "goal": [
+      "掌握高级 ACL 同时匹配协议、源地址、目的地址和目的端口的写法",
+      "理解 packet-filter 在接口入方向对业务流量进行过滤",
+      "通过 telnet 对比验证 ACL 对指定服务的控制效果"
+    ],
+    "steps": [
+      {
+        "text": "观察拓扑：PC1（192.168.1.10）与 PC2（192.168.2.20）分别接 R1 的 GE0/0、GE0/1；用高级 ACL 精确限制 PC1 对 R1 的 Telnet 服务。",
+        "cmds": [],
+        "verify": "本步骤为观察或说明，无需在设备终端输入命令。"
+      },
+      {
+        "text": "配置 PC1 地址与网关。",
+        "device": "PC1",
+        "cmds": [
+          "set ip 192.168.1.10 255.255.255.0 192.168.1.1"
+        ],
+        "verify": ""
+      },
+      {
+        "text": "配置 PC2 地址与网关。",
+        "device": "PC2",
+        "cmds": [
+          "set ip 192.168.2.20 255.255.255.0 192.168.2.1"
+        ],
+        "verify": ""
+      },
+      {
+        "text": "在 R1 上配置 GE0/0、GE0/1 地址，开启 telnet server 并配置 VTY password 认证。",
+        "device": "R1",
+        "cmds": [
+          "system-view",
+          "interface GE0/0",
+          "ip address 192.168.1.1 255.255.255.0",
+          "quit",
+          "interface GE0/1",
+          "ip address 192.168.2.1 255.255.255.0",
+          "quit",
+          "telnet server enable",
+          "user-interface vty 0 4",
+          "authentication-mode password",
+          "set authentication password simple 123456",
+          "protocol inbound telnet",
+          "return"
+        ],
+        "verify": ""
+      },
+      {
+        "text": "在 R1 上创建高级 ACL 3000：拒绝 PC1 到 192.168.1.1 的 TCP 23 端口，允许其他 IP 报文。",
+        "device": "R1",
+        "cmds": [
+          "system-view",
+          "acl advanced 3000",
+          "rule 5 deny tcp source 192.168.1.10 0 destination 192.168.1.1 0 destination-port eq 23",
+          "rule 10 permit ip",
+          "return"
+        ],
+        "verify": "display acl 3000 应显示两条规则。"
+      },
+      {
+        "text": "在 R1 的 GE0/0 入方向应用 packet-filter 3000。",
+        "device": "R1",
+        "cmds": [
+          "system-view",
+          "interface GE0/0",
+          "packet-filter 3000 inbound",
+          "return"
+        ],
+        "verify": "只有从 PC1 侧进入 GE0/0 的 TCP 23 流量被丢弃。"
+      },
+      {
+        "text": "在 PC1 上验证：ping 192.168.1.1 应成功，telnet 192.168.1.1 应被拒绝。",
+        "device": "PC1",
+        "cmds": [
+          "ping 192.168.1.1",
+          "telnet 192.168.1.1"
+        ],
+        "verify": "ping 通但 telnet 被 ACL 拒绝。"
+      },
+      {
+        "text": "在 PC2 上 telnet 192.168.1.1 并输入密码 123456，验证其他源地址不受影响。",
+        "device": "PC2",
+        "cmds": [
+          "telnet 192.168.1.1",
+          "123456"
+        ],
+        "verify": "应能登录；随后 quit 断开。"
+      },
+      {
+        "text": "在 R1 的 GE0/0 上撤销 packet-filter，再测试 PC1 可正常 telnet 登录。",
+        "device": "R1",
+        "cmds": [
+          "system-view",
+          "interface GE0/0",
+          "undo packet-filter 3000 inbound",
+          "return"
+        ],
+        "verify": "PC1 再次 telnet 并输入 123456 应能登录。"
+      }
+    ],
+    "expected": [
+      "应用 ACL 后 PC1 无法 telnet 到 192.168.1.1，但 ping 192.168.1.1 仍成功",
+      "PC2 仍能 telnet 到 192.168.1.1，说明 ACL 只过滤指定源地址与服务",
+      "取消接口 packet-filter 后 PC1 能正常 telnet 登录"
+    ]
+  }
+];
+  if (H.UI) H.UI.SCENARIOS = SCENARIOS;
 
-  /* 实验说明：设备默认未配置；配置命令按原场景 config 顺序展示，供学员逐步执行 */
-  function scnRefreshState() {
-    var box = $('scn-info'); if (!box) return;
-    var steps = scenarioSteps(SCENARIOS[scnCurrentIdx]);
-    var done = 0;
-    steps.forEach(function (_, i) { if (scnDone[i]) done++; });
-    var prog = box.querySelector('#scn-progress');
-    if (prog) prog.textContent = '配置进度：' + done + ' / ' + steps.length;
-    box.querySelectorAll('.scn-cmd').forEach(function (li) {
-      var i = Number(li.getAttribute('data-i'));
-      li.className = 'scn-cmd' + (scnDone[i] ? ' done' : '');
-    });
-  }
-  function scnFindDev(name) {
-    var found = null;
-    (S.S.devices || []).forEach(function (d) {
-      if (!found && (d.name === name || (d.cfg && d.cfg.hostname === name))) found = d;
-    });
-    return found;
-  }
-  function scnRunStep(i) {
-    var spec = SCENARIOS[scnCurrentIdx];
-    var steps = scenarioSteps(spec);
-    var st = steps[i];
-    if (!st) return;
-    var d = scnFindDev(st.dev);
-    var log = $('scn-log');
-    if (!d) {
-      if (log) log.textContent = '找不到设备：' + st.dev;
-      return;
-    }
-    var r = E.exec(d, S.getSession(d.id), st.cmd) || {};
-    var out = String(r.out || '');
-    if (r.err) out = '[命令错误]\n' + out;
-    scnDone[i] = true;
-    Sim.invalidate();
-    S.emit('reload');
-    scnRefreshState();
-    if (log) log.textContent = '第 ' + (i + 1) + ' 步 [' + st.dev + '] ' + st.cmd + '\n' + (out || '命令已执行，无输出。');
-    toast('已执行第 ' + (i + 1) + ' 步：' + st.dev);
-  }
+  /* 实验说明：每一步给出操作说明、对应设备、具体命令与验证提示；不代为执行 */
   function renderScenarioInfo(idx) {
     var box = $('scn-info'); if (!box) return;
     var spec = SCENARIOS[idx];
@@ -1140,44 +3689,29 @@
       (arr || []).forEach(function (t) { h += '<li>' + esc(t) + '</li>'; });
       return h + '</ul>';
     }
-    var steps = scenarioSteps(spec);
     var h = '<div class="scn-title">' + esc(spec.name) + '</div>';
-    h += '<div class="scn-note">设备与链路已就位，但尚未预配置。请按下方步骤逐台设备执行命令，完成后再验证预期结果。</div>';
+    h += '<div class="scn-note">设备与链路已就位，但尚未预配置。请按下方步骤在对应设备终端手动输入命令，每完成一步按“验证提示”检查结果，再进行下一步。</div>';
     h += '<div class="scn-block"><div class="scn-t">实验目标</div>' + list(spec.goal) + '</div>';
-    h += '<div class="scn-block"><div class="scn-t">实验步骤</div>' + list(spec.steps) + '</div>';
-    h += '<div class="scn-block"><div class="scn-t">配置命令（按顺序执行）</div>';
-    h += '<div class="scn-actions"><button class="scn-btn" data-scn-act="next">执行下一步</button><button class="scn-btn ghost" data-scn-act="reset">重置实验</button></div>';
-    h += '<div id="scn-progress" class="scn-progress"></div>';
-    h += '<ol class="scn-cmdlist">';
-    steps.forEach(function (st, i) {
-      h += '<li class="scn-cmd" data-i="' + i + '">';
-      h += '<div class="scn-cmd-head"><span class="scn-dev">' + esc(st.dev) + '</span><code class="scn-code">' + esc(st.cmd) + '</code></div>';
-      h += '<button class="scn-mini" data-scn-act="run" data-i="' + i + '">执行</button>';
-      h += '</li>';
+    h += '<div class="scn-block"><div class="scn-t">实验步骤与配置命令</div><ol class="scn-steps">';
+    (spec.steps || []).forEach(function (st, i) {
+      h += '<li class="scn-step">';
+      h += '<div class="scn-step-no">' + (i + 1) + '</div>';
+      h += '<div class="scn-step-body">';
+      h += '<div class="scn-step-text">' + esc(st.text) + '</div>';
+      if (st.device) h += '<div class="scn-step-dev">设备：' + esc(st.device) + '</div>';
+      if (st.cmds && st.cmds.length) {
+        h += '<pre class="scn-cmds">' + esc(st.cmds.join('\n')) + '</pre>';
+      }
+      if (st.verify) h += '<div class="scn-verify">验证：' + esc(st.verify) + '</div>';
+      h += '</div></li>';
     });
-    h += '</ol><pre id="scn-log" class="scn-log">尚未执行配置命令。</pre></div>';
+    h += '</ol></div>';
     h += '<div class="scn-block"><div class="scn-t">预期结果</div>' + list(spec.expected) + '</div>';
     box.innerHTML = h;
-    scnRefreshState();
-    box.querySelectorAll('[data-scn-act]').forEach(function (btn) {
-      btn.addEventListener('click', function (e) {
-        e.stopPropagation();
-        var act = btn.getAttribute('data-scn-act');
-        if (act === 'run') scnRunStep(Number(btn.getAttribute('data-i')));
-        else if (act === 'next') {
-          var next = -1;
-          for (var i = 0; i < steps.length; i++) { if (!scnDone[i]) { next = i; break; } }
-          if (next < 0) toast('所有配置步骤均已执行。');
-          else scnRunStep(next);
-        } else if (act === 'reset') loadScenario(idx);
-      });
-    });
   }
 
   function loadScenario(idx) {
     var spec = SCENARIOS[idx]; if (!spec) return;
-    scnCurrentIdx = idx;
-    scnDone = [];
     renderScenarioInfo(idx);
     S.clearAll();
     var map = {};

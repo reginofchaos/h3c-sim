@@ -174,31 +174,25 @@ body {
   font-size: 11px; color: #fcd34d; line-height: 1.55; background: rgba(252,211,77,.08);
   border: 1px solid rgba(252,211,77,.35); border-radius: 6px; padding: 7px 8px; margin-bottom: 9px;
 }
-.scn-info .scn-actions { display: flex; gap: 6px; margin: 6px 0; }
-.scn-info .scn-btn, .scn-info .scn-mini {
-  font: inherit; cursor: pointer; border: 1px solid var(--accent); border-radius: 5px;
-  background: rgba(37,99,235,.2); color: var(--accent2); padding: 3px 8px; font-size: 10.5px;
-}
-.scn-info .scn-btn:hover, .scn-info .scn-mini:hover { background: rgba(37,99,235,.34); }
-.scn-info .scn-btn.ghost { border-color: var(--line); background: transparent; color: var(--muted); }
-.scn-info .scn-progress { font-size: 10.5px; color: var(--muted); margin-bottom: 4px; }
-.scn-info .scn-cmdlist { list-style: none; padding: 0; margin: 0; max-height: 240px; overflow: auto; }
-.scn-info .scn-cmd {
-  display: flex; align-items: center; gap: 6px; padding: 5px 6px; margin-bottom: 4px;
+.scn-info .scn-steps { list-style: none; padding: 0; margin: 6px 0 0; }
+.scn-info .scn-step {
+  display: flex; gap: 7px; padding: 7px 7px 8px; margin-bottom: 7px;
   border: 1px solid var(--line); border-left: 2px solid var(--accent); border-radius: 5px;
   background: rgba(255,255,255,.02);
 }
-.scn-info .scn-cmd.done { opacity: .55; border-left-color: #22c55e; }
-.scn-info .scn-cmd-head { flex: 1; min-width: 0; }
-.scn-info .scn-dev { display: block; font-size: 9.5px; color: var(--accent2); }
-.scn-info .scn-code {
-  display: block; font-size: 10.5px; color: #d7e2f0; white-space: pre-wrap; word-break: break-all; line-height: 1.45;
+.scn-info .scn-step-no {
+  flex: 0 0 18px; height: 18px; line-height: 18px; text-align: center; border-radius: 50%;
+  background: rgba(37,99,235,.28); color: var(--accent2); font-size: 10px; font-weight: 700;
 }
-.scn-info .scn-log {
-  margin: 6px 0 0; padding: 6px 7px; max-height: 120px; overflow: auto;
-  background: rgba(0,0,0,.28); border: 1px solid var(--line); border-radius: 5px;
-  color: #9fb2c8; font-size: 10px; line-height: 1.5; white-space: pre-wrap; word-break: break-all;
+.scn-info .scn-step-body { flex: 1; min-width: 0; }
+.scn-info .scn-step-text { font-size: 11px; color: #dbe7f5; line-height: 1.6; }
+.scn-info .scn-step-dev { font-size: 9.5px; color: var(--accent2); margin: 3px 0 2px; }
+.scn-info .scn-cmds {
+  margin: 4px 0; padding: 6px 7px; border-radius: 4px;
+  background: rgba(0,0,0,.32); border: 1px solid var(--line);
+  color: #9fe6c0; font-size: 10.5px; line-height: 1.55; white-space: pre-wrap; word-break: break-all;
 }
+.scn-info .scn-verify { font-size: 10px; color: #fcd34d; line-height: 1.5; }
 
 /* ===== 拓扑画布 ===== */
 #topo { width: 100%; height: 100%; display: block; cursor: default; }

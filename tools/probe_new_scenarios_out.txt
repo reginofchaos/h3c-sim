@@ -1,4 +1,4 @@
-Could not load link: "https://localhost/h3c-sim/css/style.css?v=1.9.9"
+Could not load link: "https://localhost/h3c-sim/css/style.css?v=1.9.10"
 === 场景菜单 ===
   PASS  场景菜单包含 Telnet 实验（索引 12）
   PASS  场景菜单至少包含 16 个场景
@@ -18,52 +18,84 @@ Could not load link: "https://localhost/h3c-sim/css/style.css?v=1.9.9"
 === 全部 16 个场景默认未预配置 ===
   PASS  场景 0 可加载且不自动下发配置
   PASS  场景 0 说明含未预配置提示
-  PASS  场景 0 提供可执行配置步骤
+  PASS  场景 0 步骤数量与说明一致
+  PASS  场景 0 提供命令块
+  PASS  场景 0 无执行按钮
   PASS  场景 1 可加载且不自动下发配置
   PASS  场景 1 说明含未预配置提示
-  PASS  场景 1 提供可执行配置步骤
+  PASS  场景 1 步骤数量与说明一致
+  PASS  场景 1 提供命令块
+  PASS  场景 1 无执行按钮
   PASS  场景 2 可加载且不自动下发配置
   PASS  场景 2 说明含未预配置提示
-  PASS  场景 2 提供可执行配置步骤
+  PASS  场景 2 步骤数量与说明一致
+  PASS  场景 2 提供命令块
+  PASS  场景 2 无执行按钮
   PASS  场景 3 可加载且不自动下发配置
   PASS  场景 3 说明含未预配置提示
-  PASS  场景 3 提供可执行配置步骤
+  PASS  场景 3 步骤数量与说明一致
+  PASS  场景 3 提供命令块
+  PASS  场景 3 无执行按钮
   PASS  场景 4 可加载且不自动下发配置
   PASS  场景 4 说明含未预配置提示
-  PASS  场景 4 提供可执行配置步骤
+  PASS  场景 4 步骤数量与说明一致
+  PASS  场景 4 提供命令块
+  PASS  场景 4 无执行按钮
   PASS  场景 5 可加载且不自动下发配置
   PASS  场景 5 说明含未预配置提示
-  PASS  场景 5 提供可执行配置步骤
+  PASS  场景 5 步骤数量与说明一致
+  PASS  场景 5 提供命令块
+  PASS  场景 5 无执行按钮
   PASS  场景 6 可加载且不自动下发配置
   PASS  场景 6 说明含未预配置提示
-  PASS  场景 6 提供可执行配置步骤
+  PASS  场景 6 步骤数量与说明一致
+  PASS  场景 6 提供命令块
+  PASS  场景 6 无执行按钮
   PASS  场景 7 可加载且不自动下发配置
   PASS  场景 7 说明含未预配置提示
-  PASS  场景 7 提供可执行配置步骤
+  PASS  场景 7 步骤数量与说明一致
+  PASS  场景 7 提供命令块
+  PASS  场景 7 无执行按钮
   PASS  场景 8 可加载且不自动下发配置
   PASS  场景 8 说明含未预配置提示
-  PASS  场景 8 提供可执行配置步骤
+  PASS  场景 8 步骤数量与说明一致
+  PASS  场景 8 提供命令块
+  PASS  场景 8 无执行按钮
   PASS  场景 9 可加载且不自动下发配置
   PASS  场景 9 说明含未预配置提示
-  PASS  场景 9 提供可执行配置步骤
+  PASS  场景 9 步骤数量与说明一致
+  PASS  场景 9 提供命令块
+  PASS  场景 9 无执行按钮
   PASS  场景 10 可加载且不自动下发配置
   PASS  场景 10 说明含未预配置提示
-  PASS  场景 10 提供可执行配置步骤
+  PASS  场景 10 步骤数量与说明一致
+  PASS  场景 10 提供命令块
+  PASS  场景 10 无执行按钮
   PASS  场景 11 可加载且不自动下发配置
   PASS  场景 11 说明含未预配置提示
-  PASS  场景 11 提供可执行配置步骤
+  PASS  场景 11 步骤数量与说明一致
+  PASS  场景 11 提供命令块
+  PASS  场景 11 无执行按钮
   PASS  场景 12 可加载且不自动下发配置
   PASS  场景 12 说明含未预配置提示
-  PASS  场景 12 提供可执行配置步骤
+  PASS  场景 12 步骤数量与说明一致
+  PASS  场景 12 提供命令块
+  PASS  场景 12 无执行按钮
   PASS  场景 13 可加载且不自动下发配置
   PASS  场景 13 说明含未预配置提示
-  PASS  场景 13 提供可执行配置步骤
+  PASS  场景 13 步骤数量与说明一致
+  PASS  场景 13 提供命令块
+  PASS  场景 13 无执行按钮
   PASS  场景 14 可加载且不自动下发配置
   PASS  场景 14 说明含未预配置提示
-  PASS  场景 14 提供可执行配置步骤
+  PASS  场景 14 步骤数量与说明一致
+  PASS  场景 14 提供命令块
+  PASS  场景 14 无执行按钮
   PASS  场景 15 可加载且不自动下发配置
   PASS  场景 15 说明含未预配置提示
-  PASS  场景 15 提供可执行配置步骤
+  PASS  场景 15 步骤数量与说明一致
+  PASS  场景 15 提供命令块
+  PASS  场景 15 无执行按钮
 
 === 默认未配置与逐步执行 ===
   PASS  加载 Telnet 场景但不自动配置
@@ -72,12 +104,12 @@ Could not load link: "https://localhost/h3c-sim/css/style.css?v=1.9.9"
   PASS  R1 初始未配置接口 IP
   PASS  R1 初始未配置 VTY 认证口令
   PASS  实验说明提示设备尚未预配置
-  PASS  实验说明提供有序配置步骤
-  PASS  每条配置命令提供单独执行按钮
-  PASS  提供“执行下一步”按钮
-  PASS  提供“重置实验”按钮
-  PASS  执行一步后 PC1 IP 已配置
-  PASS  进度显示已推进一步
+  PASS  实验说明提供步骤与命令
+  PASS  步骤块数量正确
+  PASS  步骤中含具体命令
+  PASS  步骤中含验证提示
+  PASS  说明区无执行按钮/进度控件
+  PASS  按说明手动执行第一步后 PC1 IP 已配置
 
 === Telnet 场景行为 ===
   PASS  重载 Telnet 场景
@@ -118,5 +150,5 @@ Could not load link: "https://localhost/h3c-sim/css/style.css?v=1.9.9"
   PASS  撤销 ACL 后 PC1 恢复 telnet 登录
 
 ================ 汇总 ================
-PASS: 104   FAIL: 0
+PASS: 136   FAIL: 0
 运行时错误：无

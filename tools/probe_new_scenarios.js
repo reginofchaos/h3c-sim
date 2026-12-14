@@ -64,12 +64,15 @@ function main() {
   const S = H.State, Sim = H.Sim, E = H.Engine;
   const doc = window.document;
 
-  function applySteps() {
-    const total = doc.querySelectorAll('#scn-info .scn-mini[data-scn-act="run"]').length;
-    for (let i = 0; i < total; i++) {
-      const stepBtn = doc.querySelector('#scn-info .scn-mini[data-scn-act="run"][data-i="' + i + '"]');
-      if (stepBtn) stepBtn.dispatchEvent(new window.MouseEvent('click', { bubbles: true }));
-    }
+  function applySteps(idx) {
+    const spec = H.UI && H.UI.SCENARIOS && H.UI.SCENARIOS[idx];
+    if (!spec) return;
+    (spec.config || []).forEach(function (g) {
+      const d = dev(g.dev);
+      if (!d) return;
+      const sess = S.getSession(d.id);
+      (g.cmds || []).forEach(function (cmd) { E.exec(d, sess, cmd); });
+    });
     Sim.invalidate();
   }
   function load(idx, configured) {
@@ -81,7 +84,7 @@ function main() {
     const item = doc.querySelector('.scn-item[data-i="' + idx + '"]');
     if (!item) return false;
     item.dispatchEvent(new window.MouseEvent('click', { bubbles: true }));
-    if (configured !== false) applySteps();
+    if (configured !== false) applySteps(idx);
     Sim.invalidate();
     return true;
   }
@@ -119,7 +122,11 @@ function main() {
     ok(load(i, false), '场景 ' + i + ' 可加载且不自动下发配置');
     const t = doc.querySelector('#scn-info') ? doc.querySelector('#scn-info').textContent : '';
     ok(/尚未预配置/.test(t), '场景 ' + i + ' 说明含未预配置提示');
-    ok(doc.querySelectorAll('#scn-info .scn-mini[data-scn-act="run"]').length > 0, '场景 ' + i + ' 提供可执行配置步骤');
+    const spec = H.UI.SCENARIOS[i];
+    const rendered = doc.querySelectorAll('#scn-info .scn-step').length;
+    ok(rendered === (spec.steps || []).length, '场景 ' + i + ' 步骤数量与说明一致', 'rendered=' + rendered + ', expect=' + (spec.steps || []).length);
+    ok(doc.querySelectorAll('#scn-info .scn-cmds').length > 0, '场景 ' + i + ' 提供命令块');
+    ok(!doc.querySelector('#scn-info [data-scn-act]'), '场景 ' + i + ' 无执行按钮');
   }
 
   console.log('\n=== 默认未配置与逐步执行 ===');
@@ -131,14 +138,14 @@ function main() {
   ok(!rawR.cfg.vty || !rawR.cfg.vty.password, 'R1 初始未配置 VTY 认证口令');
   const infoText = doc.querySelector('#scn-info').textContent;
   ok(/尚未预配置/.test(infoText), '实验说明提示设备尚未预配置');
-  ok(/配置命令（按顺序执行）/.test(infoText), '实验说明提供有序配置步骤');
-  const stepBtns = doc.querySelectorAll('#scn-info .scn-mini[data-scn-act="run"]');
-  ok(stepBtns.length > 0, '每条配置命令提供单独执行按钮', 'steps=' + stepBtns.length);
-  ok(!!doc.querySelector('#scn-info [data-scn-act="next"]'), '提供“执行下一步”按钮');
-  ok(!!doc.querySelector('#scn-info [data-scn-act="reset"]'), '提供“重置实验”按钮');
-  doc.querySelector('#scn-info [data-scn-act="next"]').dispatchEvent(new window.MouseEvent('click', { bubbles: true }));
-  ok(!!rawPC.cfg.ifaces['GE0/1'] && !!rawPC.cfg.ifaces['GE0/1'].ip, '执行一步后 PC1 IP 已配置');
-  ok(/配置进度：1 \//.test(doc.querySelector('#scn-info').textContent), '进度显示已推进一步');
+  ok(/实验步骤与配置命令/.test(infoText), '实验说明提供步骤与命令');
+  ok(doc.querySelectorAll('#scn-info .scn-step').length === H.UI.SCENARIOS[12].steps.length, '步骤块数量正确');
+  ok(doc.querySelectorAll('#scn-info .scn-cmds').length > 0, '步骤中含具体命令');
+  ok(doc.querySelectorAll('#scn-info .scn-verify').length > 0, '步骤中含验证提示');
+  ok(!doc.querySelector('#scn-info [data-scn-act]'), '说明区无执行按钮/进度控件');
+  const firstStep = H.UI.SCENARIOS[12].steps[1];
+  (firstStep.cmds || []).forEach(function (cmd) { run(rawPC, cmd); });
+  ok(!!rawPC.cfg.ifaces['GE0/1'] && !!rawPC.cfg.ifaces['GE0/1'].ip, '按说明手动执行第一步后 PC1 IP 已配置');
 
   console.log('\n=== Telnet 场景行为 ===');
   ok(load(12), '重载 Telnet 场景');

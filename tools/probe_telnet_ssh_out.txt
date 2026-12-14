@@ -1,4 +1,4 @@
-Could not load link: "https://localhost/h3c-sim/css/style.css?v=1.9.8"
+Could not load link: "https://localhost/h3c-sim/css/style.css?v=1.9.9"
 
 === 服务端命令与状态 ===
   PASS telnet server enable 生效
