@@ -1,3 +1,3 @@
-v1.9.9 → 2fcbc12  tag 已建
-   release https://github.com/reginofchaos/h3c-sim/releases/tag/v1.9.9
-latest release: v1.9.9
+v1.9.10 → 851392e  tag 已建
+   release https://github.com/reginofchaos/h3c-sim/releases/tag/v1.9.10
+latest release: v1.9.10

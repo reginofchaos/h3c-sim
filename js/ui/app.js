@@ -3887,7 +3887,7 @@
     var m = document.createElement('div');
     m.id = 'scn-menu';
     m.style.cssText = 'position:absolute;top:44px;left:50%;transform:translateX(-50%);background:#161c26;border:1px solid #2a3340;border-radius:8px;z-index:60;min-width:240px;box-shadow:0 10px 30px rgba(0,0,0,.5)';
-    var h = '<div style="padding:8px 12px;color:#7d8997;font-size:11px;border-bottom:1px solid #2a3340">选择实验场景（将覆盖当前拓扑）</div>';
+    var h = '<div style="padding:8px 12px;color:#7d8997;font-size:12px;border-bottom:1px solid #2a3340">选择实验场景（将覆盖当前拓扑）</div>';
     SCENARIOS.forEach(function (s, i) {
       h += '<div class="scn-item" data-i="' + i + '" style="padding:9px 12px;cursor:pointer;border-bottom:1px solid #1c2430">' + esc(s.name) + '</div>';
     });

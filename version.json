@@ -4,10 +4,21 @@
   "author": "烧坏的内存条",
   "contact": "zyztonorrow@qq.com",
   "github": "https://github.com/reginofchaos/h3c-sim",
-  "version": "1.9.10",
+  "version": "1.9.11",
   "updated": "2026-12-15",
   "license": "教学用途 · 自由用于课堂实验",
   "changelog": [
+    {
+      "version": "1.9.11",
+      "date": "2026-12-15",
+      "title": "统一最小字号 12px，实验命令改用等宽 Console 字体",
+      "changes": [
+        "css/style.css 中所有小于 12px 的 font-size 统一提升到 12px，共 43 处；大于或等于 12px 的字号保持不变",
+        "app.js 场景菜单头部内联 font-size:11px 同步提升到 12px",
+        "实验说明 .scn-cmds 配置命令块改用 Consolas / Cascadia Mono / Courier New 等宽 Console 字体",
+        "回归：verify.js 475/0、probe_new_scenarios.js 136/0、probe_acl_ui.js 24/0 均通过"
+      ]
+    },
     {
       "version": "1.9.10",
       "date": "2026-12-15",

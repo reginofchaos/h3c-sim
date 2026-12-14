@@ -1,4 +1,4 @@
-Could not load link: "https://localhost/h3c-sim/css/style.css?v=1.9.10"
+Could not load link: "https://localhost/h3c-sim/css/style.css?v=1.9.11"
 
 === 一、UI 结构与面板 ===
   PASS  存在 #main 容器
@@ -35,7 +35,7 @@ Could not load link: "https://localhost/h3c-sim/css/style.css?v=1.9.10"
   PASS  场景 1 实验说明已渲染到 #scn-info
   PASS  场景 1 说明含 目标/步骤/预期结果 三段
   PASS  场景 1 PC1 ping 192.168.10.20 通
-        Reply from 192.168.10.20: bytes=56 Sequence=1 ttl=252 time=4.1 ms
+        Reply from 192.168.10.20: bytes=56 Sequence=1 ttl=252 time=3.8 ms
   PASS  场景 1 反向 ping 通（PC2 → 192.168.10.10）
   PASS  场景 1 tracert 正常输出
 
@@ -45,7 +45,7 @@ Could not load link: "https://localhost/h3c-sim/css/style.css?v=1.9.10"
   PASS  场景 2 实验说明已渲染到 #scn-info
   PASS  场景 2 说明含 目标/步骤/预期结果 三段
   PASS  场景 2 PC1 ping 10.2.2.10 通
-        Reply from 10.2.2.10: bytes=56 Sequence=1 ttl=252 time=6.0 ms
+        Reply from 10.2.2.10: bytes=56 Sequence=1 ttl=252 time=5.2 ms
   PASS  场景 2 反向 ping 通（PC2 → 10.1.1.10）
   PASS  场景 2 tracert 正常输出
 
@@ -55,7 +55,7 @@ Could not load link: "https://localhost/h3c-sim/css/style.css?v=1.9.10"
   PASS  场景 3 实验说明已渲染到 #scn-info
   PASS  场景 3 说明含 目标/步骤/预期结果 三段
   PASS  场景 3 PC1 ping 10.0.23.3 通
-        Reply from 10.0.23.3: bytes=56 Sequence=1 ttl=252 time=6.0 ms
+        Reply from 10.0.23.3: bytes=56 Sequence=1 ttl=252 time=3.0 ms
   PASS  场景 3 tracert 正常输出
 
 --- 场景 4：RSTP 冗余与阻塞实验 ---
@@ -64,7 +64,7 @@ Could not load link: "https://localhost/h3c-sim/css/style.css?v=1.9.10"
   PASS  场景 4 实验说明已渲染到 #scn-info
   PASS  场景 4 说明含 目标/步骤/预期结果 三段
   PASS  场景 4 PC1 ping 172.16.0.20 通
-        Reply from 172.16.0.20: bytes=56 Sequence=1 ttl=253 time=3.6 ms
+        Reply from 172.16.0.20: bytes=56 Sequence=1 ttl=253 time=5.5 ms
   PASS  场景 4 反向 ping 通（PC2 → 172.16.0.10）
   PASS  场景 4 tracert 正常输出
 
@@ -327,7 +327,7 @@ Could not load link: "https://localhost/h3c-sim/css/style.css?v=1.9.10"
 
 === 六、关于面板与版本管理 ===
   PASS  H.ABOUT 已挂载到 window.H3C
-  PASS  当前版本号为 1.9.10
+  PASS  当前版本号为 1.9.11
   PASS  联系方式为 zyztonorrow@qq.com
   PASS  包含 GitHub 仓库地址
   PASS  更新日志含 >=5 个版本（1.0.0 起）
